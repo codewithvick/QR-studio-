@@ -108,45 +108,46 @@ export function CountryCodeSelect({ value, onChange }: CountryCodeSelectProps) {
         }}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className="w-full h-9 px-2.5 rounded-full bg-[#F0F9FF] dark:bg-white/[0.06] border border-[#BAE6FD]/80 dark:border-white/[0.08] hover:border-[#0284C7] dark:hover:border-white/25 focus:outline-none text-[13px] text-[#0C2D48] dark:text-white flex items-center justify-between gap-1.5 transition-colors cursor-pointer"
+        className="w-full h-9 px-2.5 rounded-full bg-zinc-100 dark:bg-white/[0.06] border border-zinc-200/80 dark:border-white/[0.09] hover:border-zinc-400 dark:hover:border-white/25 focus:outline-none text-[13px] text-zinc-900 dark:text-white flex items-center justify-between gap-1.5 transition-colors cursor-pointer"
       >
         <span className="flex items-center gap-1.5 min-w-0 truncate">
-          <span className="text-[11px] font-bold tracking-[0.03em] text-[#0369A1] dark:text-[#C8C8D4] shrink-0">
+          <span className="text-[11px] font-bold tracking-[0.03em] text-zinc-500 dark:text-zinc-400 shrink-0">
             {selected.iso}
           </span>
-          <span className="font-mono text-[12.5px] font-semibold text-[#0C2D48] dark:text-white tabular-nums truncate">
+          <span className="font-mono text-[12.5px] font-semibold text-zinc-900 dark:text-white tabular-nums truncate">
             {selected.code}
           </span>
         </span>
         <ChevronDown
-          className={`w-3.5 h-3.5 text-[#5B87A8] dark:text-[#A3A3B2] shrink-0 transition-transform duration-150 ${
+          className={`w-3.5 h-3.5 text-zinc-400 dark:text-zinc-500 shrink-0 transition-transform duration-150 ${
             open ? 'rotate-180' : ''
           }`}
         />
       </button>
 
+      {/* Opens cleanly UPWARD so it never clips or stretches the viewport bottom */}
       {open && (
         <div
           role="listbox"
-          className="absolute left-0 mt-1.5 w-[264px] rounded-2xl bg-white dark:bg-[#12131A] border border-[#BAE6FD] dark:border-white/[0.08] shadow-[0_18px_48px_rgba(0,0,0,0.18)] dark:shadow-[0_18px_48px_rgba(0,0,0,0.65)] p-2 z-50 amicro-dropdown-in"
+          className="absolute left-0 bottom-full mb-2.5 w-[264px] rounded-2xl bg-white dark:bg-[#141417] border border-zinc-200 dark:border-white/[0.1] shadow-[0_18px_48px_rgba(0,0,0,0.14)] dark:shadow-[0_20px_54px_rgba(0,0,0,0.7)] p-2 z-50 amicro-dropup-in"
         >
           {/* Search input */}
           <div className="relative mb-1.5">
-            <Search className="w-3.5 h-3.5 text-[#7AA3C2] dark:text-[#A3A3B2] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-zinc-400 dark:text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               ref={searchInputRef}
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search country or +code..."
-              className="w-full h-8 pl-8 pr-2.5 rounded-lg bg-[#F0F9FF] dark:bg-white/[0.06] text-[12.5px] text-[#0C2D48] dark:text-white placeholder:text-[#7AA3C2] dark:placeholder:text-[#A3A3B2] focus:outline-none focus:ring-1 focus:ring-[#0284C7] dark:focus:ring-[#8f66ff]"
+              className="w-full h-8 pl-8 pr-2.5 rounded-lg bg-zinc-100/80 dark:bg-white/[0.06] text-[12.5px] text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white/40"
             />
           </div>
 
           {/* Scrollable country list */}
           <div className="max-h-[216px] overflow-y-auto studio-scroll space-y-0.5 pr-0.5">
             {filtered.length === 0 ? (
-              <div className="py-5 text-center text-[12px] text-[#7AA3C2] dark:text-[#A3A3B2]">
+              <div className="py-5 text-center text-[12px] text-zinc-400 dark:text-zinc-500">
                 No matching countries
               </div>
             ) : (
@@ -165,16 +166,16 @@ export function CountryCodeSelect({ value, onChange }: CountryCodeSelectProps) {
                     }}
                     className={`w-full px-2.5 py-2 rounded-xl text-left flex items-center justify-between gap-2 text-[12.5px] transition-colors cursor-pointer ${
                       isSelected
-                        ? 'bg-[#0284C7] dark:bg-[#7c4dff] text-white'
-                        : 'text-[#0C2D48] dark:text-[#C8C8D4] hover:bg-[#F0F9FF] dark:hover:bg-white/[0.06] hover:text-[#0C2D48] dark:hover:text-white'
+                        ? 'bg-[#111113] dark:bg-white text-white dark:text-[#09090B]'
+                        : 'text-zinc-800 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/[0.06] hover:text-zinc-950 dark:hover:text-white'
                     }`}
                   >
                     <span className="flex items-center gap-2 min-w-0">
                       <span
                         className={`text-[10.5px] font-mono font-bold px-1.5 py-0.5 rounded-md shrink-0 ${
                           isSelected
-                            ? 'bg-white/20 text-white'
-                            : 'bg-[#E0F2FE] dark:bg-white/[0.08] text-[#0369A1] dark:text-[#C8C8D4]'
+                            ? 'bg-white/20 dark:bg-black/15 text-white dark:text-[#09090B]'
+                            : 'bg-zinc-100 dark:bg-white/[0.08] text-zinc-600 dark:text-zinc-400'
                         }`}
                       >
                         {country.iso}
@@ -185,8 +186,8 @@ export function CountryCodeSelect({ value, onChange }: CountryCodeSelectProps) {
                       <span
                         className={`font-mono text-[11.5px] tabular-nums ${
                           isSelected
-                            ? 'text-white/90'
-                            : 'text-[#5B87A8] dark:text-[#A3A3B2]'
+                            ? 'text-white/85 dark:text-[#09090B]/80'
+                            : 'text-zinc-500 dark:text-zinc-400'
                         }`}
                       >
                         {country.code}

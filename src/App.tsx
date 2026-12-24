@@ -51,10 +51,10 @@ const THEME_KEY = 'qr_studio_theme';
 
 const INITIAL_SKY_DESIGN: QRDesignConfig = {
   ...DEFAULT_DESIGN,
-  fgColor: '#0284C7',
-  fgColorSecondary: '#2563EB',
-  eyeColor: '#0284C7',
-  frameColor: '#0284C7',
+  fgColor: '#111113',
+  fgColorSecondary: '#3F3F46',
+  eyeColor: '#111113',
+  frameColor: '#111113',
   bgColor: '#FFFFFF',
   dotStyle: 'rounded',
   eyeStyle: 'extra-rounded',
@@ -453,15 +453,23 @@ export default function App() {
     });
   };
 
-  const handleAuthSuccess = (signedInUser: User) => {
+  const handleAuthSuccess = (signedInUser: User, isNewUser?: boolean) => {
     if (pendingDownload) {
       const { format, source, item } = pendingDownload;
       setPendingDownload(null);
-      executeDownload(format, source, signedInUser, item).catch(() => {
-        flashStatus('Signed in — tap Download to save your QR');
-      });
+      executeDownload(format, source, signedInUser, item)
+        .then(() => {
+          if (isNewUser) {
+            flashStatus('Account created — downloaded & saved to My QRs');
+          }
+        })
+        .catch(() => {
+          flashStatus('Signed in — tap Download to save your QR');
+        });
     } else {
-      flashStatus('Signed in');
+      flashStatus(
+        isNewUser ? 'Account created — welcome to QR Studio!' : 'Welcome back'
+      );
     }
   };
 
@@ -591,25 +599,25 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen flex flex-col sky-doodle-canvas text-[#0C2D48] dark:text-white transition-colors duration-200">
-      {/* Floating Status Toast (Visible on both desktop & mobile without crowding nav) */}
+    <div className="min-h-screen flex flex-col studio-canvas text-[#111113] dark:text-white transition-colors duration-200">
+      {/* Floating Status Toast */}
       {statusMessage && (
         <div
           role="status"
-          className="fixed top-4 left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/95 dark:bg-[#12131a]/95 border border-[#BAE6FD] dark:border-white/[0.12] text-[12.5px] font-medium text-[#0C2D48] dark:text-white shadow-[0_12px_32px_rgba(2,132,199,0.16)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.55)] backdrop-blur-md amicro-dropdown-in whitespace-nowrap"
+          className="fixed top-4 left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/95 dark:bg-[#141417]/95 border border-zinc-200 dark:border-white/[0.12] text-[12.5px] font-medium text-zinc-900 dark:text-white shadow-[0_12px_32px_rgba(0,0,0,0.08)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.6)] backdrop-blur-md amicro-dropdown-in whitespace-nowrap"
         >
-          <Check className="w-3.5 h-3.5 text-[#16A34A] dark:text-[#8f66ff] shrink-0" />
+          <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
           <span>{statusMessage}</span>
         </div>
       )}
 
-      {/* Ultra-Minimal Floating Top Bar (Iris obsidian glass in dark mode) */}
+      {/* Clean Minimal Top Bar */}
       <header className="w-full px-4 sm:px-7 pt-4 sm:pt-5 flex items-center justify-between gap-3 z-30">
         <button
           type="button"
           onClick={handleResetCanvas}
           title="Reset to new link QR"
-          className="flex items-center text-left whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284C7] dark:focus-visible:ring-[#8f66ff] rounded-xl"
+          className="flex items-center text-left whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-white rounded-xl"
         >
           <BrandLogo size="sm" />
         </button>
@@ -620,7 +628,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => navigateToRoute('/')}
-              className="h-9 px-3.5 rounded-full bg-white/85 dark:bg-[#12131a]/90 border border-white/90 dark:border-white/[0.08] hover:bg-white dark:hover:bg-[#1b1c26] text-[#0369A1] dark:text-[#c8c8d4] dark:hover:text-white text-[12.5px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer backdrop-blur-md shadow-2xs whitespace-nowrap"
+              className="h-9 px-3.5 rounded-full bg-white dark:bg-[#141417] border border-zinc-200 dark:border-white/[0.1] hover:bg-zinc-50 dark:hover:bg-[#1d1d22] text-zinc-800 dark:text-zinc-200 dark:hover:text-white text-[12.5px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Generator</span>
@@ -629,11 +637,11 @@ export default function App() {
             <button
               type="button"
               onClick={() => setFolderModalOpen(true)}
-              className="h-9 px-3.5 rounded-full bg-white/80 dark:bg-[#12131a]/90 border border-white/90 dark:border-white/[0.08] hover:bg-white dark:hover:bg-[#1b1c26] text-[#0369A1] dark:text-[#c8c8d4] dark:hover:text-white text-[12.5px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer backdrop-blur-md shadow-2xs whitespace-nowrap"
+              className="h-9 px-3.5 rounded-full bg-white dark:bg-[#141417] border border-zinc-200 dark:border-white/[0.1] hover:bg-zinc-50 dark:hover:bg-[#1d1d22] text-zinc-800 dark:text-zinc-200 dark:hover:text-white text-[12.5px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
             >
-              <Folder className="w-3.5 h-3.5 fill-[#BAE6FD]/60 dark:fill-[#7c4dff]/35 dark:text-[#8f66ff]" />
+              <Folder className="w-3.5 h-3.5 fill-zinc-200 dark:fill-white/15 text-zinc-700 dark:text-zinc-200" />
               <span>My QRs</span>
-              <span className="font-mono text-[11px] opacity-75 tabular-nums">
+              <span className="font-mono text-[11px] opacity-65 tabular-nums">
                 {savedItems.length}
               </span>
             </button>
@@ -643,8 +651,8 @@ export default function App() {
           <button
             type="button"
             onClick={() => setDarkMode((d) => !d)}
-            aria-label={darkMode ? 'Switch to light sky mode' : 'Switch to dark mode'}
-            className="w-9 h-9 rounded-full bg-white/75 dark:bg-[#12131a]/90 border border-white/90 dark:border-white/[0.08] hover:bg-white dark:hover:bg-[#1b1c26] text-[#0369A1] dark:text-[#c8c8d4] dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer backdrop-blur-md shadow-2xs shrink-0"
+            aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="w-9 h-9 rounded-full bg-white dark:bg-[#141417] border border-zinc-200 dark:border-white/[0.1] hover:bg-zinc-50 dark:hover:bg-[#1d1d22] text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer shadow-2xs shrink-0"
           >
             {darkMode ? (
               <Sun key="sun" className="w-4 h-4 amicro-icon-swap" strokeWidth={1.75} />
@@ -653,14 +661,14 @@ export default function App() {
             )}
           </button>
 
-          {/* Account Pill (Iris crisp white .btn-open style for Sign In in dark mode) */}
+          {/* Account Pill */}
           {user ? (
             <div ref={userMenuRef} className="relative">
               <button
                 type="button"
                 onClick={() => setUserMenuOpen((v) => !v)}
                 aria-expanded={userMenuOpen}
-                className="h-9 pl-1.5 pr-2.5 rounded-full bg-white/85 dark:bg-[#12131a]/90 border border-white/90 dark:border-white/[0.08] hover:bg-white dark:hover:bg-[#1b1c26] inline-flex items-center gap-2 transition-colors cursor-pointer backdrop-blur-md shadow-2xs"
+                className="h-9 pl-1.5 pr-2.5 rounded-full bg-white dark:bg-[#141417] border border-zinc-200 dark:border-white/[0.1] hover:bg-zinc-50 dark:hover:bg-[#1d1d22] inline-flex items-center gap-2 transition-colors cursor-pointer shadow-2xs"
               >
                 {user.photoURL ? (
                   <img
@@ -670,24 +678,24 @@ export default function App() {
                     className="w-6 h-6 rounded-full object-cover"
                   />
                 ) : (
-                  <span className="w-6 h-6 rounded-full bg-[#0284C7] dark:bg-[#7c4dff] text-white text-[10.5px] font-semibold flex items-center justify-center">
+                  <span className="w-6 h-6 rounded-full bg-[#111113] dark:bg-white text-white dark:text-[#09090B] text-[10.5px] font-semibold flex items-center justify-center">
                     {userInitials}
                   </span>
                 )}
                 <ChevronDown
-                  className={`w-3.5 h-3.5 text-[#0369A1] dark:text-[#c8c8d4] transition-transform duration-150 ${
+                  className={`w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 transition-transform duration-150 ${
                     userMenuOpen ? 'rotate-180' : ''
                   }`}
                 />
               </button>
 
               {userMenuOpen && (
-                <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-white dark:bg-[#12131a] border border-[#BAE6FD] dark:border-white/[0.08] shadow-[0_16px_44px_rgba(2,132,199,0.18)] dark:shadow-[0_18px_48px_rgba(0,0,0,0.65)] p-1.5 z-50 amicro-dropdown-in">
-                  <div className="px-3 py-2 border-b border-[#E0F2FE] dark:border-white/[0.06]">
-                    <div className="text-[13px] font-semibold text-[#0C2D48] dark:text-white truncate">
+                <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-white dark:bg-[#141417] border border-zinc-200 dark:border-white/[0.1] shadow-[0_16px_44px_rgba(0,0,0,0.12)] dark:shadow-[0_18px_48px_rgba(0,0,0,0.7)] p-1.5 z-50 amicro-dropdown-in">
+                  <div className="px-3 py-2 border-b border-zinc-100 dark:border-white/[0.07]">
+                    <div className="text-[13px] font-semibold text-zinc-900 dark:text-white truncate">
                       {user.displayName || 'QR Studio Member'}
                     </div>
-                    <div className="text-[11.5px] text-[#5B87A8] dark:text-[#A3A3B2] truncate">
+                    <div className="text-[11.5px] text-zinc-500 dark:text-zinc-400 truncate">
                       {user.email}
                     </div>
                   </div>
@@ -698,10 +706,10 @@ export default function App() {
                         setFolderModalOpen(true);
                         setUserMenuOpen(false);
                       }}
-                      className="w-full px-3 py-2 rounded-xl text-left text-[12.5px] font-medium text-[#0C2D48] dark:text-[#c8c8d4] hover:bg-[#F0F9FF] dark:hover:bg-white/[0.06] dark:hover:text-white flex items-center justify-between transition-colors cursor-pointer"
+                      className="w-full px-3 py-2 rounded-xl text-left text-[12.5px] font-medium text-zinc-800 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/[0.06] dark:hover:text-white flex items-center justify-between transition-colors cursor-pointer"
                     >
                       <span className="inline-flex items-center gap-2">
-                        <Folder className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#8f66ff]" />
+                        <Folder className="w-3.5 h-3.5 text-zinc-600 dark:text-zinc-300" />
                         My QR Folder
                       </span>
                       <span className="font-mono text-[11px] opacity-70 tabular-nums">
@@ -711,7 +719,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={handleSignOut}
-                      className="w-full px-3 py-2 rounded-xl text-left text-[12.5px] font-medium text-[#DC2626] dark:text-[#F87171] hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center gap-2 transition-colors cursor-pointer"
+                      className="w-full px-3 py-2 rounded-xl text-left text-[12.5px] font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center gap-2 transition-colors cursor-pointer"
                     >
                       <LogOut className="w-3.5 h-3.5" />
                       Sign Out
@@ -724,7 +732,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => openAuthModal('signin')}
-              className="h-9 px-4 rounded-full bg-white/85 dark:bg-white border border-white/95 dark:border-white hover:bg-white dark:hover:bg-white/90 text-[#0369A1] dark:text-[#0b0b11] text-[12.5px] font-semibold transition-colors cursor-pointer backdrop-blur-xs shadow-2xs whitespace-nowrap"
+              className="h-9 px-4 rounded-full bg-[#111113] dark:bg-white hover:opacity-90 text-white dark:text-[#09090B] text-[12.5px] font-semibold transition-all cursor-pointer shadow-2xs whitespace-nowrap"
             >
               Sign In
             </button>
@@ -769,6 +777,7 @@ export default function App() {
             onChangeContent={handlePatchContent}
             onChangeDesign={handlePatchDesign}
             onGenerate={handleGenerate}
+            onNotify={flashStatus}
             onRequestDownload={(fmt) => handleRequestDownload(fmt, 'studio')}
           />
         </main>
@@ -777,7 +786,7 @@ export default function App() {
       {/* Folder-Style Modal Overlay when clicking the Folder icon while signed in */}
       {folderModalOpen && !isDashboardRoute && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[#07182B]/45 dark:bg-black/65 backdrop-blur-sm amicro-backdrop-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/45 dark:bg-black/70 backdrop-blur-sm amicro-backdrop-in"
           onClick={() => setFolderModalOpen(false)}
         >
           <div

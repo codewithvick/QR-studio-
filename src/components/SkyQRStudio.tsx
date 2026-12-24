@@ -1,10 +1,15 @@
-import { ChangeEvent, FormEvent, useEffect, useState } from 'react';
+import { ChangeEvent, FormEvent, useEffect, useRef, useState } from 'react';
 import {
+  ArrowLeft,
+  ArrowRight,
+  Ban,
   Check,
   Copy,
   Download,
   ImagePlus,
   Link2,
+  Lock,
+  LockOpen,
   Mail,
   MessageSquare,
   Palette,
@@ -20,18 +25,26 @@ import {
 } from 'lucide-react';
 import {
   DotStyle,
+  EyeDotStyle,
   EyeStyle,
   FrameStyle,
   LogoShape,
+  PresetLogoId,
   QRContentData,
   QRDesignConfig,
   QRTypeId,
 } from '../types/qr';
-import { getReadableTextColor } from '../utils/qrPayload';
+import { PRESET_LOGOS, getPresetLogoDataUrl } from '../data/qrCatalog';
 import { WhatsAppIcon } from './BrandIcons';
 import { CountryCodeSelect } from './CountryCodeSelect';
 import { LiveQRCode } from './LiveQRCode';
 import { PhonePreview } from './PhonePreview';
+import {
+  DotPatternThumbnail,
+  EyeDotThumbnail,
+  EyeFrameThumbnail,
+  FrameThumbnail,
+} from './QRStyleThumbnails';
 
 interface SkyQRStudioProps {
   selectedType: QRTypeId;
@@ -46,8 +59,11 @@ interface SkyQRStudioProps {
   onChangeContent: (patch: Partial<QRContentData>) => void;
   onChangeDesign: (patch: Partial<QRDesignConfig>) => void;
   onGenerate: () => void;
+  onNotify?: (msg: string) => void;
   onRequestDownload: (format: 'png' | 'svg') => void;
 }
+
+type FlowStage = 'step1' | 'step2' | 'logo-ask' | 'logo-pick';
 
 const SIMPLE_TYPES: { id: QRTypeId; label: string }[] = [
   { id: 'website', label: 'Link' },
@@ -59,12 +75,12 @@ const SIMPLE_TYPES: { id: QRTypeId; label: string }[] = [
 ];
 
 const COLOR_SWATCHES: { label: string; color: string }[] = [
-  { label: 'Sky Blue', color: '#0284C7' },
-  { label: 'Iris Violet', color: '#7C4DFF' },
-  { label: 'Deep Ink', color: '#0F172A' },
-  { label: 'Emerald', color: '#16A34A' },
-  { label: 'Rose Pink', color: '#D63E6C' },
-  { label: 'Sunset', color: '#EA580C' },
+  { label: 'Obsidian Ink', color: '#111113' },
+  { label: 'Cobalt', color: '#2563EB' },
+  { label: 'Emerald', color: '#059669' },
+  { label: 'Crimson', color: '#DC2626' },
+  { label: 'Amber', color: '#D97706' },
+  { label: 'Slate', color: '#334155' },
 ];
 
 interface FreeStyleTheme {
@@ -76,30 +92,46 @@ interface FreeStyleTheme {
 
 const FREE_STYLE_THEMES: FreeStyleTheme[] = [
   {
-    id: 'ocean',
-    label: 'Ocean',
-    preview: 'linear-gradient(135deg, #0284C7, #2563EB)',
+    id: 'obsidian',
+    label: 'Obsidian',
+    preview: '#111113',
     patch: {
-      fgColor: '#0284C7',
-      fgColorSecondary: '#2563EB',
-      eyeColor: '#0284C7',
-      frameColor: '#0284C7',
+      fgColor: '#111113',
+      fgColorSecondary: '#3F3F46',
+      eyeColor: '#111113',
+      frameColor: '#111113',
       bgColor: '#FFFFFF',
-      useGradient: true,
+      useGradient: false,
       customEyeColor: false,
       dotStyle: 'rounded',
       eyeStyle: 'extra-rounded',
     },
   },
   {
-    id: 'iris',
-    label: 'Iris',
-    preview: 'linear-gradient(135deg, #7C4DFF, #C084FC)',
+    id: 'graphite',
+    label: 'Graphite',
+    preview: 'linear-gradient(135deg, #18181B, #52525B)',
     patch: {
-      fgColor: '#7C4DFF',
-      fgColorSecondary: '#C084FC',
-      eyeColor: '#6D28D9',
-      frameColor: '#7C4DFF',
+      fgColor: '#18181B',
+      fgColorSecondary: '#52525B',
+      eyeColor: '#18181B',
+      frameColor: '#18181B',
+      bgColor: '#FFFFFF',
+      useGradient: true,
+      customEyeColor: false,
+      dotStyle: 'square',
+      eyeStyle: 'square',
+    },
+  },
+  {
+    id: 'cobalt',
+    label: 'Cobalt',
+    preview: 'linear-gradient(135deg, #1D4ED8, #2563EB)',
+    patch: {
+      fgColor: '#1D4ED8',
+      fgColorSecondary: '#2563EB',
+      eyeColor: '#1E3A8A',
+      frameColor: '#1D4ED8',
       bgColor: '#FFFFFF',
       useGradient: true,
       customEyeColor: true,
@@ -108,30 +140,14 @@ const FREE_STYLE_THEMES: FreeStyleTheme[] = [
     },
   },
   {
-    id: 'midnight',
-    label: 'Midnight',
-    preview: '#0F172A',
-    patch: {
-      fgColor: '#0F172A',
-      fgColorSecondary: '#334155',
-      eyeColor: '#0F172A',
-      frameColor: '#0F172A',
-      bgColor: '#FFFFFF',
-      useGradient: false,
-      customEyeColor: false,
-      dotStyle: 'square',
-      eyeStyle: 'square',
-    },
-  },
-  {
     id: 'emerald',
     label: 'Emerald',
-    preview: 'linear-gradient(135deg, #059669, #14B8A6)',
+    preview: 'linear-gradient(135deg, #047857, #10B981)',
     patch: {
-      fgColor: '#059669',
-      fgColorSecondary: '#14B8A6',
-      eyeColor: '#047857',
-      frameColor: '#059669',
+      fgColor: '#047857',
+      fgColorSecondary: '#10B981',
+      eyeColor: '#065F46',
+      frameColor: '#047857',
       bgColor: '#FFFFFF',
       useGradient: true,
       customEyeColor: true,
@@ -140,14 +156,14 @@ const FREE_STYLE_THEMES: FreeStyleTheme[] = [
     },
   },
   {
-    id: 'sunset',
-    label: 'Sunset',
-    preview: 'linear-gradient(135deg, #EA580C, #DB2777)',
+    id: 'ember',
+    label: 'Ember',
+    preview: 'linear-gradient(135deg, #B91C1C, #EA580C)',
     patch: {
-      fgColor: '#EA580C',
-      fgColorSecondary: '#DB2777',
-      eyeColor: '#BE185D',
-      frameColor: '#DB2777',
+      fgColor: '#B91C1C',
+      fgColorSecondary: '#EA580C',
+      eyeColor: '#991B1B',
+      frameColor: '#B91C1C',
       bgColor: '#FFFFFF',
       useGradient: true,
       customEyeColor: true,
@@ -156,14 +172,14 @@ const FREE_STYLE_THEMES: FreeStyleTheme[] = [
     },
   },
   {
-    id: 'royal-gold',
+    id: 'gold-ink',
     label: 'Gold Ink',
-    preview: 'linear-gradient(135deg, #1E293B 55%, #D97706 55%)',
+    preview: 'linear-gradient(135deg, #18181B 55%, #D97706 55%)',
     patch: {
-      fgColor: '#1E293B',
-      fgColorSecondary: '#1E293B',
+      fgColor: '#18181B',
+      fgColorSecondary: '#18181B',
       eyeColor: '#D97706',
-      frameColor: '#1E293B',
+      frameColor: '#18181B',
       bgColor: '#FFFDF7',
       useGradient: false,
       customEyeColor: true,
@@ -188,29 +204,30 @@ const EYE_OPTIONS: { id: EyeStyle; label: string }[] = [
   { id: 'square', label: 'Square' },
 ];
 
+const EYE_DOT_OPTIONS: { id: EyeDotStyle; label: string }[] = [
+  { id: 'dot', label: 'Dot' },
+  { id: 'square', label: 'Square' },
+];
+
 const FRAME_OPTIONS: { id: FrameStyle; label: string }[] = [
   { id: 'none', label: 'Clean' },
-  { id: 'bottom-pill', label: 'Label Pill' },
-  { id: 'top-badge', label: 'Top Bubble' },
+  { id: 'bottom-pill', label: 'Pill' },
+  { id: 'top-badge', label: 'Bubble' },
   { id: 'minimal-border', label: 'Border' },
-  { id: 'scan-card', label: 'Share Card' },
+  { id: 'scan-card', label: 'Card' },
+  { id: 'polaroid', label: 'Script' },
+  { id: 'browser', label: 'Browser' },
+  { id: 'ticket', label: 'Ticket' },
+  { id: 'clipboard', label: 'Clip' },
+  { id: 'envelope', label: 'Mail' },
+  { id: 'coffee', label: 'Coffee' },
+  { id: 'bag', label: 'Bag' },
 ];
 
 const LOGO_SHAPES: { id: LogoShape; label: string }[] = [
   { id: 'rounded', label: 'Rounded' },
   { id: 'circle', label: 'Circle' },
   { id: 'square', label: 'Square' },
-];
-
-const LOGO_PRESETS: { id: QRDesignConfig['logoPreset']; label: string }[] = [
-  { id: 'none', label: 'None' },
-  { id: 'whatsapp', label: 'WhatsApp' },
-  { id: 'link', label: 'Link' },
-  { id: 'wifi', label: 'WiFi' },
-  { id: 'instagram', label: 'Instagram' },
-  { id: 'facebook', label: 'Facebook' },
-  { id: 'globe', label: 'Globe' },
-  { id: 'star', label: 'Star' },
 ];
 
 function normalizeHexInput(input: string): string | null {
@@ -226,6 +243,31 @@ function normalizeHexInput(input: string): string | null {
     return `#${expanded.toUpperCase()}`;
   }
   return null;
+}
+
+function detectSmartLogoFromInput(
+  type: QRTypeId,
+  content: QRContentData
+): PresetLogoId {
+  if (type === 'whatsapp') return 'whatsapp';
+  if (type === 'wifi') return 'wifi';
+  if (type === 'email') return 'mail';
+  if (type === 'website') {
+    const u = content.websiteUrl.toLowerCase();
+    if (u.includes('instagram.com') || u.includes('instagr.am')) return 'instagram';
+    if (u.includes('github.com')) return 'github';
+    if (u.includes('youtube.com') || u.includes('youtu.be')) return 'youtube';
+    if (u.includes('x.com') || u.includes('twitter.com')) return 'x';
+    if (u.includes('tiktok.com')) return 'tiktok';
+    if (u.includes('linkedin.com')) return 'linkedin';
+    if (u.includes('facebook.com') || u.includes('fb.com')) return 'facebook';
+    if (u.includes('t.me') || u.includes('telegram')) return 'telegram';
+    if (u.includes('spotify.com')) return 'spotify';
+    if (u.includes('wa.me') || u.includes('whatsapp.com')) return 'whatsapp';
+    if (u.includes('google.com')) return 'google';
+    return 'link';
+  }
+  return 'star';
 }
 
 function HexColorField({
@@ -267,22 +309,22 @@ function HexColorField({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between">
-        <span className="text-[11.5px] font-medium text-[#5B87A8] dark:text-[#A3A3B2]">
+        <span className="text-[11.5px] font-medium text-zinc-500 dark:text-zinc-400">
           {label}
         </span>
         {onReset && value.toUpperCase() !== '#FFFFFF' && (
           <button
             type="button"
             onClick={onReset}
-            className="text-[11px] font-medium text-[#0284C7] dark:text-[#8f66ff] hover:underline inline-flex items-center gap-1 cursor-pointer"
+            className="text-[11px] font-medium text-zinc-900 dark:text-zinc-200 hover:underline inline-flex items-center gap-1 cursor-pointer"
           >
             <RotateCcw className="w-2.5 h-2.5" />
             White
           </button>
         )}
       </div>
-      <div className="flex items-center gap-2 h-9.5 px-2.5 rounded-xl bg-[#F0F9FF] dark:bg-white/[0.05] border border-[#BAE6FD]/80 dark:border-white/[0.08] focus-within:border-[#0284C7] dark:focus-within:border-[#8f66ff] transition-colors">
-        <label className="relative w-6 h-6 rounded-lg border border-black/10 dark:border-white/15 shrink-0 cursor-pointer overflow-hidden shadow-2xs">
+      <div className="flex items-center gap-2 h-9.5 px-2.5 rounded-xl bg-zinc-50 dark:bg-white/[0.04] border border-zinc-200 dark:border-white/[0.09] focus-within:border-zinc-900 dark:focus-within:border-white/40 transition-colors">
+        <label className="relative w-6 h-6 rounded-lg border border-black/15 dark:border-white/20 shrink-0 cursor-pointer overflow-hidden shadow-2xs">
           <span
             className="block w-full h-full"
             style={{ backgroundColor: value }}
@@ -300,11 +342,11 @@ function HexColorField({
           value={draft}
           onChange={(e) => handleTextChange(e.target.value)}
           onBlur={handleBlur}
-          placeholder="#0284C7"
+          placeholder="#111113"
           maxLength={7}
           spellCheck={false}
           aria-label={`${label} hex code`}
-          className="flex-1 min-w-0 bg-transparent font-mono text-[12.5px] font-medium uppercase text-[#0C2D48] dark:text-white placeholder:text-[#7AA3C2] dark:placeholder:text-[#A3A3B2] focus:outline-none"
+          className="flex-1 min-w-0 bg-transparent font-mono text-[12.5px] font-medium uppercase text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none"
         />
       </div>
     </div>
@@ -324,6 +366,7 @@ export function SkyQRStudio({
   onChangeContent,
   onChangeDesign,
   onGenerate,
+  onNotify,
   onRequestDownload,
 }: SkyQRStudioProps) {
   const [editorOpen, setEditorOpen] = useState(false);
@@ -331,18 +374,136 @@ export function SkyQRStudio({
   const [copied, setCopied] = useState(false);
   const [quickHex, setQuickHex] = useState(design.fgColor.toUpperCase());
 
+  // Interactive step-by-step guided flow (Input -> Optional Step 2 -> Boolean Logo Question -> Logo Picker -> Generated!)
+  const [stage, setStage] = useState<FlowStage>('step1');
+  const stepTwoInputRef = useRef<HTMLInputElement | null>(null);
+
+  const isMultiStepType = selectedType === 'wifi' || selectedType === 'whatsapp';
+
   useEffect(() => {
     setQuickHex(design.fgColor.toUpperCase());
   }, [design.fgColor]);
 
+  // Reset stage cleanly when switching QR type (stay ready if loading a saved QR)
+  useEffect(() => {
+    setStage('step1');
+  }, [selectedType]);
+
+  // Focus Step 2 input smoothly when advancing on WiFi / WhatsApp
+  useEffect(() => {
+    if (stage === 'step2') {
+      window.setTimeout(() => {
+        stepTwoInputRef.current?.focus();
+      }, 40);
+    }
+  }, [stage]);
+
   const hasGenerated = Boolean(generatedPayload);
   const isUpToDate = hasGenerated && generatedPayload === draftPayload;
 
-  const accentColor = design.fgColor || '#0284C7';
-  const accentTextColor = getReadableTextColor(accentColor);
+  // Check if primary input has real content typed
+  const hasTypedPrimary = (() => {
+    switch (selectedType) {
+      case 'website':
+        return Boolean(content.websiteUrl.replace(/^https?:\/\//i, '').trim());
+      case 'wifi':
+        return Boolean(content.wifiSsid.trim());
+      case 'whatsapp':
+        return Boolean(content.whatsappPhone.trim());
+      case 'email':
+        return Boolean(content.emailTo.trim());
+      case 'phone':
+        return Boolean(content.phoneNumber.trim());
+      case 'sms':
+        return Boolean(content.smsMessage.trim());
+      default:
+        return false;
+    }
+  })();
+
+  // Clean summary string displayed in the macOS window address bar & breadcrumb
+  const addressSummary = (() => {
+    switch (selectedType) {
+      case 'website': {
+        const clean = content.websiteUrl.replace(/^https?:\/\//i, '').trim();
+        return clean || 'qr-studio.app';
+      }
+      case 'wifi':
+        return content.wifiSsid.trim()
+          ? `Wi-Fi · ${content.wifiSsid.trim()}`
+          : 'wifi://network';
+      case 'whatsapp':
+        return content.whatsappPhone.trim()
+          ? `wa.me/${content.whatsappCountryCode.replace(/\D/g, '')}${content.whatsappPhone.replace(/\D/g, '')}`
+          : 'wa.me/whatsapp';
+      case 'email':
+        return content.emailTo.trim() || 'mailto:hello@yoursite.com';
+      case 'phone':
+        return content.phoneNumber.trim() || 'tel:+14155550194';
+      case 'sms':
+        return content.smsMessage.trim()
+          ? `"${content.smsMessage.trim().slice(0, 26)}${content.smsMessage.trim().length > 26 ? '…' : ''}"`
+          : 'message://text';
+      default:
+        return 'qr-studio.app';
+    }
+  })();
+
+  const handleAdvanceFromStep1 = () => {
+    if (!hasTypedPrimary) {
+      if (selectedType === 'website') onNotify?.('Type or paste your link first');
+      else if (selectedType === 'wifi') onNotify?.('Enter your WiFi network name first');
+      else if (selectedType === 'whatsapp') onNotify?.('Enter a WhatsApp phone number first');
+      else if (selectedType === 'email') onNotify?.('Enter an email address first');
+      else if (selectedType === 'phone') onNotify?.('Enter a phone number first');
+      else onNotify?.('Write a message first');
+      return;
+    }
+
+    if (isMultiStepType) {
+      setStage('step2');
+    } else {
+      setStage('logo-ask');
+    }
+  };
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
+    if (isUpToDate) return;
+
+    if (stage === 'step1') {
+      handleAdvanceFromStep1();
+      return;
+    }
+    if (stage === 'step2') {
+      setStage('logo-ask');
+      return;
+    }
+    if (stage === 'logo-pick') {
+      onGenerate();
+      return;
+    }
+  };
+
+  // Boolean Answer 1: "Yes, add logo" -> smart-select matching logo & open quick picker
+  const handleChooseYesLogo = () => {
+    if (design.logoPreset === 'none' && !design.customLogoDataUrl) {
+      const smartLogo = detectSmartLogoFromInput(selectedType, content);
+      onChangeDesign({
+        logoPreset: smartLogo,
+        errorCorrection: 'H',
+      });
+    }
+    setStage('logo-pick');
+  };
+
+  // Boolean Answer 2: "No, generate now" -> clear logo & generate immediately
+  const handleChooseNoLogo = () => {
+    onChangeDesign({
+      logoPreset: 'none',
+      customLogoDataUrl: null,
+      errorCorrection: 'M',
+    });
     onGenerate();
   };
 
@@ -395,43 +556,117 @@ export function SkyQRStudio({
     }
   };
 
-  const renderPrimaryInput = () => {
+  // Keep https:// default seamless for website links without duplicate https://https://
+  const rawWebsite = content.websiteUrl;
+  const usesExplicitHttp = /^http:\/\//i.test(rawWebsite.trim());
+  const displayWebsiteHost = rawWebsite.replace(/^https:\/\//i, '');
+
+  const handleWebsiteInputChange = (val: string) => {
+    const trimmed = val.trimStart();
+    if (/^http:\/\//i.test(trimmed)) {
+      onChangeContent({ websiteUrl: trimmed });
+      return;
+    }
+    const withoutHttps = trimmed.replace(/^https:\/\//i, '');
+    onChangeContent({
+      websiteUrl: withoutHttps ? `https://${withoutHttps}` : '',
+    });
+  };
+
+  // Total step count for the subtle progress dots
+  const totalSteps = isMultiStepType ? 3 : 2;
+  const activeStepNumber =
+    stage === 'step1'
+      ? 1
+      : stage === 'step2'
+        ? 2
+        : isMultiStepType
+          ? 3
+          : 2;
+
+  const renderInputControl = () => {
     switch (selectedType) {
       case 'whatsapp':
-        return (
-          <div className="flex-1 flex items-center gap-2 min-w-0">
-            <div className="w-[100px] sm:w-[106px] shrink-0">
-              <CountryCodeSelect
-                value={content.whatsappCountryCode}
-                onChange={(dialCode) =>
-                  onChangeContent({ whatsappCountryCode: dialCode })
+        if (stage === 'step1') {
+          return (
+            <div className="flex-1 flex items-center gap-2 min-w-0">
+              <div className="w-[100px] sm:w-[106px] shrink-0">
+                <CountryCodeSelect
+                  value={content.whatsappCountryCode}
+                  onChange={(dialCode) =>
+                    onChangeContent({ whatsappCountryCode: dialCode })
+                  }
+                />
+              </div>
+              <input
+                type="tel"
+                value={content.whatsappPhone}
+                onChange={(e) =>
+                  onChangeContent({ whatsappPhone: e.target.value })
                 }
+                placeholder="WhatsApp number"
+                aria-label="WhatsApp phone number"
+                className="flex-1 min-w-0 bg-transparent text-[15px] font-medium text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none"
               />
             </div>
+          );
+        }
+        return (
+          <div className="flex-1 flex items-center gap-2.5 min-w-0">
+            <WhatsAppIcon className="w-4.5 h-4.5 text-[#25D366] shrink-0" />
             <input
-              type="tel"
-              value={content.whatsappPhone}
+              ref={stepTwoInputRef}
+              type="text"
+              value={content.whatsappMessage}
               onChange={(e) =>
-                onChangeContent({ whatsappPhone: e.target.value })
+                onChangeContent({ whatsappMessage: e.target.value })
               }
-              placeholder="Phone number"
-              aria-label="WhatsApp phone number"
-              className="flex-1 min-w-0 bg-transparent text-[14.5px] sm:text-[15px] font-medium text-[#0C2D48] dark:text-white placeholder:text-[#7AA3C2] dark:placeholder:text-[#A3A3B2] focus:outline-none"
+              placeholder="Welcome message (optional)"
+              aria-label="Pre-filled WhatsApp message"
+              className="flex-1 min-w-0 bg-transparent text-[15px] font-medium text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none"
             />
           </div>
         );
 
       case 'wifi':
+        if (stage === 'step1') {
+          return (
+            <div className="flex-1 flex items-center gap-2.5 min-w-0">
+              <Wifi className="w-4.5 h-4.5 text-zinc-500 dark:text-zinc-400 shrink-0" />
+              <input
+                type="text"
+                value={content.wifiSsid}
+                onChange={(e) => onChangeContent({ wifiSsid: e.target.value })}
+                placeholder="Enter WiFi network name..."
+                aria-label="WiFi network name"
+                className="flex-1 min-w-0 bg-transparent text-[15px] font-medium text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none"
+              />
+            </div>
+          );
+        }
+        if (content.wifiEncryption === 'nopass') {
+          return (
+            <div className="flex-1 flex items-center gap-2.5 min-w-0">
+              <LockOpen className="w-4.5 h-4.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <span className="text-[14.5px] font-medium text-zinc-500 dark:text-zinc-400 truncate">
+                Open WiFi — no password required
+              </span>
+            </div>
+          );
+        }
         return (
           <div className="flex-1 flex items-center gap-2.5 min-w-0">
-            <Wifi className="w-4.5 h-4.5 text-[#0284C7] dark:text-[#8f66ff] shrink-0" />
+            <Lock className="w-4.5 h-4.5 text-zinc-500 dark:text-zinc-400 shrink-0" />
             <input
+              ref={stepTwoInputRef}
               type="text"
-              value={content.wifiSsid}
-              onChange={(e) => onChangeContent({ wifiSsid: e.target.value })}
-              placeholder="WiFi network name (exact SSID)"
-              aria-label="WiFi network name"
-              className="flex-1 min-w-0 bg-transparent text-[14.5px] sm:text-[15px] font-medium text-[#0C2D48] dark:text-white placeholder:text-[#7AA3C2] dark:placeholder:text-[#A3A3B2] focus:outline-none"
+              value={content.wifiPassword}
+              onChange={(e) =>
+                onChangeContent({ wifiPassword: e.target.value })
+              }
+              placeholder="Enter WiFi password..."
+              aria-label="WiFi password"
+              className="flex-1 min-w-0 bg-transparent text-[15px] font-medium text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none"
             />
           </div>
         );
@@ -439,14 +674,14 @@ export function SkyQRStudio({
       case 'email':
         return (
           <div className="flex-1 flex items-center gap-2.5 min-w-0">
-            <Mail className="w-4.5 h-4.5 text-[#0284C7] dark:text-[#8f66ff] shrink-0" />
+            <Mail className="w-4.5 h-4.5 text-zinc-500 dark:text-zinc-400 shrink-0" />
             <input
               type="email"
               value={content.emailTo}
               onChange={(e) => onChangeContent({ emailTo: e.target.value })}
               placeholder="hello@yoursite.com"
               aria-label="Email address"
-              className="flex-1 min-w-0 bg-transparent text-[14.5px] sm:text-[15px] font-medium text-[#0C2D48] dark:text-white placeholder:text-[#7AA3C2] dark:placeholder:text-[#A3A3B2] focus:outline-none"
+              className="flex-1 min-w-0 bg-transparent text-[15px] font-medium text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none"
             />
           </div>
         );
@@ -454,14 +689,14 @@ export function SkyQRStudio({
       case 'phone':
         return (
           <div className="flex-1 flex items-center gap-2.5 min-w-0">
-            <Phone className="w-4.5 h-4.5 text-[#0284C7] dark:text-[#8f66ff] shrink-0" />
+            <Phone className="w-4.5 h-4.5 text-zinc-500 dark:text-zinc-400 shrink-0" />
             <input
               type="tel"
               value={content.phoneNumber}
               onChange={(e) => onChangeContent({ phoneNumber: e.target.value })}
               placeholder="+1 415 555 0194"
               aria-label="Phone number"
-              className="flex-1 min-w-0 bg-transparent text-[14.5px] sm:text-[15px] font-medium text-[#0C2D48] dark:text-white placeholder:text-[#7AA3C2] dark:placeholder:text-[#A3A3B2] focus:outline-none"
+              className="flex-1 min-w-0 bg-transparent text-[15px] font-medium text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none"
             />
           </div>
         );
@@ -469,36 +704,45 @@ export function SkyQRStudio({
       case 'sms':
         return (
           <div className="flex-1 flex items-center gap-2.5 min-w-0">
-            <MessageSquare className="w-4.5 h-4.5 text-[#0284C7] dark:text-[#8f66ff] shrink-0" />
+            <MessageSquare className="w-4.5 h-4.5 text-zinc-500 dark:text-zinc-400 shrink-0" />
             <input
               type="text"
               value={content.smsMessage}
               onChange={(e) => onChangeContent({ smsMessage: e.target.value })}
               placeholder="Write your message..."
               aria-label="Message text"
-              className="flex-1 min-w-0 bg-transparent text-[14.5px] sm:text-[15px] font-medium text-[#0C2D48] dark:text-white placeholder:text-[#7AA3C2] dark:placeholder:text-[#A3A3B2] focus:outline-none"
+              className="flex-1 min-w-0 bg-transparent text-[15px] font-medium text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none"
             />
           </div>
         );
 
       default:
         return (
-          <div className="flex-1 flex items-center gap-2.5 min-w-0">
-            <Link2 className="w-4.5 h-4.5 text-[#0284C7] dark:text-[#8f66ff] shrink-0" />
+          <div className="flex-1 flex items-center gap-2 min-w-0">
+            <Link2 className="w-4.5 h-4.5 text-zinc-400 dark:text-zinc-500 shrink-0" />
+            {!usesExplicitHttp && (
+              <span className="text-[15px] font-medium text-zinc-400 dark:text-zinc-500 select-none shrink-0 -mr-1.5">
+                https://
+              </span>
+            )}
             <input
-              type="url"
-              value={content.websiteUrl}
-              onChange={(e) => onChangeContent({ websiteUrl: e.target.value })}
-              placeholder="https://yoursite.com"
+              type="text"
+              inputMode="url"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              value={usesExplicitHttp ? rawWebsite : displayWebsiteHost}
+              onChange={(e) => handleWebsiteInputChange(e.target.value)}
+              placeholder="yoursite.com"
               aria-label="Paste your link"
-              className="flex-1 min-w-0 bg-transparent text-[14.5px] sm:text-[15px] font-medium text-[#0C2D48] dark:text-white placeholder:text-[#7AA3C2] dark:placeholder:text-[#A3A3B2] focus:outline-none"
+              className="flex-1 min-w-0 bg-transparent text-[15px] font-medium text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none"
             />
             {content.websiteUrl && (
               <button
                 type="button"
                 onClick={() => onChangeContent({ websiteUrl: '' })}
                 aria-label="Clear link"
-                className="w-6 h-6 rounded-full text-[#7AA3C2] dark:text-[#A3A3B2] hover:text-[#0C2D48] dark:hover:text-white hover:bg-[#E0F2FE] dark:hover:bg-white/[0.08] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                className="w-6.5 h-6.5 rounded-full text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/[0.08] flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -514,77 +758,135 @@ export function SkyQRStudio({
         editorOpen ? 'lg:pr-[372px]' : ''
       }`}
     >
-      {/* Centered Minimal QR Canvas */}
-      <div className="w-full max-w-[600px] mx-auto flex flex-col items-center justify-center gap-4 sm:gap-5 px-1 sm:px-2">
-        {/* 1. Centerpiece QR Stage (Only changes when Generate is pressed, never flickers while typing!) */}
-        <div className="flex flex-col items-center justify-center min-h-[238px] sm:min-h-[268px] max-w-full">
-          {showPhonePreview ? (
-            <div className="scale-[0.82] sm:scale-[0.86] origin-center -my-8 sm:-my-6 amicro-modal-in">
-              <PhonePreview type={selectedType} content={content} slug={slug} />
+      {/* Centered MacBook-Style QR Studio Window + Interactive Guided Flow */}
+      <div className="w-full max-w-[616px] mx-auto flex flex-col items-center justify-center gap-5 px-1 sm:px-2">
+        {/* 1. MacBook Window Card Frame (Traffic Lights + Safari Address Bar + QR / Scan Preview Stage) */}
+        <div className="w-full max-w-[436px] rounded-[24px] bg-white dark:bg-[#121215] border border-zinc-200/90 dark:border-white/[0.09] shadow-[0_20px_56px_rgba(0,0,0,0.06)] dark:shadow-[0_28px_72px_rgba(0,0,0,0.65)] overflow-hidden transition-all">
+          {/* Authentic macOS Window Titlebar */}
+          <div className="h-11 px-4 border-b border-zinc-100 dark:border-white/[0.07] bg-zinc-50/75 dark:bg-white/[0.02] flex items-center justify-between gap-2.5">
+            {/* macOS Traffic Lights */}
+            <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#FF5F56] ring-1 ring-black/10" />
+              <span className="w-2.5 h-2.5 rounded-full bg-[#FFBD2E] ring-1 ring-black/10" />
+              <span className="w-2.5 h-2.5 rounded-full bg-[#27C93F] ring-1 ring-black/10" />
             </div>
-          ) : hasGenerated && generatedPayload ? (
-            <div
-              key={generatedPayload}
-              className="amicro-modal-in relative max-w-full scale-[0.94] sm:scale-100 origin-center"
-            >
-              <LiveQRCode data={generatedPayload} design={design} size={228} />
-            </div>
-          ) : (
-            /* Serene Ready-to-Generate QR Frame */
-            <div className="w-[238px] h-[238px] sm:w-[260px] sm:h-[260px] rounded-[28px] bg-white/75 dark:bg-[#12131a]/90 border border-white/90 dark:border-white/[0.08] shadow-[0_20px_50px_rgba(2,132,199,0.10)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.45)] backdrop-blur-md flex flex-col items-center justify-center gap-3.5 p-6 text-center">
-              <div className="w-15 h-15 sm:w-16 sm:h-16 rounded-2xl bg-[#E0F2FE] dark:bg-[#7c4dff]/15 border border-[#BAE6FD] dark:border-[#8f66ff]/25 text-[#0284C7] dark:text-[#8f66ff] flex items-center justify-center">
-                <QrCode className="w-7.5 h-7.5 sm:w-8 sm:h-8" strokeWidth={1.65} />
-              </div>
-              <div className="space-y-1">
-                <p className="text-[14.5px] font-semibold text-[#0C2D48] dark:text-white">
-                  Ready to generate
-                </p>
-                <p className="text-[12px] text-[#5B87A8] dark:text-[#A3A3B2] leading-relaxed">
-                  Pick a type below, enter your info, then tap Generate QR.
-                </p>
-              </div>
-            </div>
-          )}
-        </div>
 
-        {/* 2. Subtle Centered Action Pills right below QR */}
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          <button
-            type="button"
-            onClick={() => setEditorOpen((v) => !v)}
-            className={`h-9 px-4 rounded-full text-[13px] font-medium inline-flex items-center gap-2 transition-all cursor-pointer border backdrop-blur-md ${
-              editorOpen
-                ? 'bg-white dark:bg-[#1b1c26] border-[#7DD3FC] dark:border-[#8f66ff]/50 text-[#0369A1] dark:text-white shadow-xs'
-                : 'bg-white/75 dark:bg-[#12131a]/85 border-white/90 dark:border-white/[0.08] text-[#0369A1] dark:text-[#c8c8d4] hover:bg-white dark:hover:bg-[#181924] dark:hover:text-white'
-            }`}
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span>{editorOpen ? 'Close style sidebar' : 'Customize style & logo'}</span>
-          </button>
+            {/* Center: Either Universal QR / Phone Preview Switcher (when generated) OR Frosted Safari Address Pill */}
+            {hasGenerated && generatedPayload ? (
+              <div className="inline-flex items-center p-0.5 rounded-full bg-zinc-200/70 dark:bg-white/[0.07] border border-zinc-200/80 dark:border-white/[0.06]">
+                <button
+                  type="button"
+                  onClick={() => setShowPhonePreview(false)}
+                  className={`h-6 px-2.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 transition-all cursor-pointer ${
+                    !showPhonePreview
+                      ? 'bg-white dark:bg-[#1e1e24] text-zinc-950 dark:text-white shadow-2xs'
+                      : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
+                  }`}
+                >
+                  <QrCode className="w-3 h-3" />
+                  <span>QR Code</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowPhonePreview(true)}
+                  className={`h-6 px-2.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 transition-all cursor-pointer ${
+                    showPhonePreview
+                      ? 'bg-white dark:bg-[#1e1e24] text-zinc-950 dark:text-white shadow-2xs'
+                      : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
+                  }`}
+                >
+                  <Smartphone className="w-3 h-3" />
+                  <span>Preview</span>
+                </button>
+              </div>
+            ) : (
+              <div className="flex-1 min-w-0 max-w-[232px] h-6.5 px-2.5 rounded-md bg-white dark:bg-white/[0.05] border border-zinc-200/80 dark:border-white/[0.07] flex items-center justify-center gap-1.5 text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                <Lock className="w-2.5 h-2.5 text-zinc-400 dark:text-zinc-500 shrink-0" />
+                <span className="truncate font-mono text-[10.5px]">
+                  {addressSummary}
+                </span>
+              </div>
+            )}
 
-          {selectedType === 'whatsapp' && (
+            {/* Right Quick Window Action (Customize Style Toggle) */}
             <button
               type="button"
-              onClick={() => setShowPhonePreview((v) => !v)}
-              className="h-9 px-3.5 rounded-full bg-white/75 dark:bg-[#12131a]/85 border border-white/90 dark:border-white/[0.08] text-[#15803D] dark:text-[#4ADE80] hover:bg-white dark:hover:bg-[#181924] text-[13px] font-medium inline-flex items-center gap-1.5 transition-all cursor-pointer backdrop-blur-md"
+              onClick={() => setEditorOpen((v) => !v)}
+              title={editorOpen ? 'Close Style Sidebar' : 'Customize Style & Frames'}
+              aria-label={editorOpen ? 'Close style sidebar' : 'Open style sidebar'}
+              className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                editorOpen
+                  ? 'bg-[#111113] dark:bg-white text-white dark:text-[#09090B]'
+                  : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-white/[0.08] hover:text-zinc-900 dark:hover:text-white'
+              }`}
             >
-              {showPhonePreview ? (
-                <>
-                  <QrCode className="w-3.5 h-3.5" />
-                  Show QR
-                </>
-              ) : (
-                <>
-                  <Smartphone className="w-3.5 h-3.5" />
-                  Preview chat
-                </>
-              )}
+              <SlidersHorizontal className="w-3.5 h-3.5" />
             </button>
-          )}
+          </div>
+
+          {/* Centerpiece Preview Canvas */}
+          <div className="px-6 py-7 sm:px-8 sm:py-8 flex flex-col items-center justify-center min-h-[272px] sm:min-h-[296px] bg-[radial-gradient(circle_at_50%_0%,rgba(0,0,0,0.015),transparent_70%)] dark:bg-[radial-gradient(circle_at_50%_0%,rgba(255,255,255,0.025),transparent_70%)]">
+            {showPhonePreview && hasGenerated && generatedPayload ? (
+              <div className="w-full flex flex-col items-center gap-2.5 amicro-modal-in">
+                <PhonePreview type={selectedType} content={content} slug={slug} />
+                <span className="text-[11px] font-medium text-zinc-400 dark:text-zinc-500">
+                  Live scan preview · interactive
+                </span>
+              </div>
+            ) : hasGenerated && generatedPayload ? (
+              <div
+                key={generatedPayload}
+                className="amicro-modal-in w-full flex flex-col items-center justify-center gap-3"
+              >
+                <div className="flex items-center justify-center max-w-full">
+                  <LiveQRCode data={generatedPayload} design={design} size={212} />
+                </div>
+                <div className="inline-flex items-center gap-1.5 max-w-full px-3 py-1 rounded-full bg-zinc-100/90 dark:bg-white/[0.06] text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
+                  <Lock className="w-2.5 h-2.5 shrink-0 opacity-70" />
+                  <span className="truncate max-w-[260px]">{addressSummary}</span>
+                </div>
+              </div>
+            ) : (
+              /* Clean Architectural Idle / Guided Stage */
+              <div className="flex flex-col items-center justify-center gap-3.5 text-center py-2">
+                <div className="w-15 h-15 rounded-2xl bg-zinc-100 dark:bg-white/[0.06] border border-zinc-200/80 dark:border-white/[0.08] text-zinc-900 dark:text-white flex items-center justify-center">
+                  {stage === 'logo-ask' || stage === 'logo-pick' ? (
+                    <ImagePlus className="w-7 h-7" strokeWidth={1.65} />
+                  ) : (
+                    <QrCode className="w-7 h-7" strokeWidth={1.65} />
+                  )}
+                </div>
+                <div className="space-y-1 max-w-[270px]">
+                  <p className="text-[14.5px] font-semibold text-zinc-900 dark:text-white tracking-[-0.01em]">
+                    {stage === 'logo-ask'
+                      ? 'Want a logo in the center?'
+                      : stage === 'logo-pick'
+                        ? 'Pick or upload your logo'
+                        : 'Ready to generate'}
+                  </p>
+                  <p className="text-[12.5px] text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                    {stage === 'logo-ask'
+                      ? 'Choose Yes to add a brand icon or custom image, or No to generate clean.'
+                      : stage === 'logo-pick'
+                        ? 'Select an icon below or upload your own PNG/SVG, then tap Generate.'
+                        : selectedType === 'wifi'
+                          ? stage === 'step1'
+                            ? 'Step 1 — Type your WiFi network name.'
+                            : 'Step 2 — Add your WiFi password.'
+                          : selectedType === 'whatsapp'
+                            ? stage === 'step1'
+                              ? 'Step 1 — Enter your WhatsApp number.'
+                              : 'Step 2 — Add an optional greeting.'
+                            : 'Enter your link below — we’ll ask if you want a center logo next.'}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* 3. Responsive Type Selector (Neat 3x2 grid on phones, single sleek pill on desktop) */}
-        <div className="w-full sm:w-auto grid grid-cols-3 sm:flex items-center justify-center gap-1 p-1.5 sm:p-1 rounded-2xl sm:rounded-full bg-white/70 dark:bg-[#12131a]/90 border border-white/90 dark:border-white/[0.07] backdrop-blur-md shadow-[0_4px_20px_rgba(2,132,199,0.06)] dark:shadow-none">
+        {/* 2. Sleek Segmented QR Type Switcher */}
+        <div className="w-full sm:w-auto grid grid-cols-3 sm:flex items-center justify-center gap-1 p-1 rounded-2xl sm:rounded-full bg-white dark:bg-[#121215] border border-zinc-200/90 dark:border-white/[0.08] shadow-[0_2px_12px_rgba(0,0,0,0.03)] dark:shadow-none">
           {SIMPLE_TYPES.map((t) => {
             const active = selectedType === t.id;
             return (
@@ -595,15 +897,19 @@ export function SkyQRStudio({
                   onSelectType(t.id);
                   setShowPhonePreview(false);
                 }}
-                className={`h-8.5 sm:h-8 px-2.5 sm:px-3.5 rounded-xl sm:rounded-full text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+                className={`h-8.5 sm:h-8 px-3 sm:px-3.5 rounded-xl sm:rounded-full text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
                   active
-                    ? 'bg-[#0284C7] dark:bg-[#7c4dff] text-white shadow-xs'
-                    : 'text-[#0C4A6E] dark:text-[#c8c8d4] hover:bg-white/80 dark:hover:bg-white/[0.06] dark:hover:text-white'
+                    ? 'bg-[#111113] dark:bg-white text-white dark:text-[#09090B] shadow-2xs'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/[0.06] hover:text-zinc-900 dark:hover:text-white'
                 }`}
               >
                 {t.id === 'whatsapp' && (
                   <WhatsAppIcon
-                    className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-white' : 'text-[#25D366]'}`}
+                    className={`w-3.5 h-3.5 shrink-0 ${
+                      active
+                        ? 'text-[#25D366]'
+                        : 'text-[#25D366]'
+                    }`}
                   />
                 )}
                 {t.label}
@@ -612,251 +918,388 @@ export function SkyQRStudio({
           })}
         </div>
 
-        {/* 4. Form Input Bar + Explicit Generate / Download Flow */}
-        <form onSubmit={handleSubmit} className="w-full space-y-2.5">
-          <div className="w-full flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-            {/* Crisp Pill Input */}
-            <div className="w-full sm:flex-1 h-12.5 sm:h-14 px-4 sm:px-4.5 rounded-full bg-white dark:bg-[#12131a] border border-[#BAE6FD]/90 dark:border-white/[0.08] shadow-[0_10px_32px_rgba(2,132,199,0.11)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.4)] flex items-center gap-2 focus-within:border-[#0284C7] dark:focus-within:border-[#8f66ff] transition-colors min-w-0 shrink-0">
-              {renderPrimaryInput()}
-            </div>
+        {/* 3. Interactive Guided Stadium-Pill Command Bar */}
+        <form onSubmit={handleSubmit} noValidate className="w-full space-y-3">
+          {/* Guided Step Breadcrumb + Progress Dots (Hidden once generated & up to date) */}
+          {!isUpToDate && (
+            <div className="flex flex-wrap items-center justify-between gap-2 px-2">
+              <div className="inline-flex items-center gap-2 text-[12px]">
+                {stage !== 'step1' ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (stage === 'logo-pick') setStage('logo-ask');
+                      else if (stage === 'logo-ask')
+                        setStage(isMultiStepType ? 'step2' : 'step1');
+                      else setStage('step1');
+                    }}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white dark:bg-[#121215] border border-zinc-200 dark:border-white/[0.1] text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white font-semibold transition-colors cursor-pointer max-w-[220px]"
+                  >
+                    <ArrowLeft className="w-3 h-3 shrink-0" />
+                    <span className="truncate">
+                      {stage === 'logo-pick'
+                        ? 'Back'
+                        : stage === 'logo-ask'
+                          ? addressSummary
+                          : selectedType === 'wifi'
+                            ? content.wifiSsid || 'WiFi Name'
+                            : `${content.whatsappCountryCode} ${content.whatsappPhone}`}
+                    </span>
+                  </button>
+                ) : (
+                  <span className="font-semibold text-zinc-600 dark:text-zinc-400">
+                    {selectedType === 'wifi'
+                      ? '1. WiFi network name'
+                      : selectedType === 'whatsapp'
+                        ? '1. WhatsApp number'
+                        : selectedType === 'website'
+                          ? '1. Enter your link'
+                          : `1. Enter ${SIMPLE_TYPES.find((t) => t.id === selectedType)?.label.toLowerCase()}`}
+                  </span>
+                )}
 
-            {/* Primary Button: Shows Generate when not generated or edited; shows Download + SVG once generated! */}
-            {!isUpToDate ? (
-              <button
-                type="submit"
-                style={{
-                  backgroundColor: accentColor,
-                  color: accentTextColor,
-                }}
-                className="iris-primary-btn h-12 sm:h-14 px-6.5 rounded-full text-[14.5px] font-semibold inline-flex items-center justify-center gap-2 shadow-[0_10px_28px_rgba(2,132,199,0.22)] hover:opacity-92 active:scale-[0.985] transition-all cursor-pointer whitespace-nowrap shrink-0"
-              >
-                <Sparkles className="w-4 h-4" />
-                <span>{hasGenerated ? 'Update QR' : 'Generate QR'}</span>
-              </button>
-            ) : (
-              <div className="flex items-center gap-2 shrink-0 amicro-dropdown-in">
-                <button
-                  type="button"
-                  disabled={exportingFormat !== null}
-                  onClick={() => onRequestDownload('png')}
-                  style={{
-                    backgroundColor: accentColor,
-                    color: accentTextColor,
-                  }}
-                  className="iris-primary-btn flex-1 sm:flex-none h-12 sm:h-14 px-6 rounded-full text-[14px] sm:text-[14.5px] font-semibold inline-flex items-center justify-center gap-2 shadow-[0_10px_28px_rgba(2,132,199,0.24)] hover:opacity-92 active:scale-[0.985] disabled:opacity-60 transition-all cursor-pointer whitespace-nowrap"
-                >
-                  <Download className="w-4 h-4" strokeWidth={2.2} />
-                  <span>{exportingFormat === 'png' ? 'Saving...' : 'Download'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={exportingFormat !== null}
-                  onClick={() => onRequestDownload('svg')}
-                  title="Download Vector SVG"
-                  className="h-12 sm:h-14 px-4.5 rounded-full bg-white/90 dark:bg-[#12131a] border border-[#BAE6FD] dark:border-white/[0.1] text-[#0369A1] dark:text-[#c8c8d4] hover:bg-white dark:hover:bg-[#1b1c26] dark:hover:text-white text-[13px] font-semibold inline-flex items-center justify-center gap-1 disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap shadow-[0_6px_20px_rgba(2,132,199,0.08)] dark:shadow-none"
-                >
-                  <span>{exportingFormat === 'svg' ? '...' : 'SVG'}</span>
-                </button>
+                {stage === 'step2' && (
+                  <span className="text-zinc-400 dark:text-zinc-500 font-medium">
+                    {selectedType === 'wifi'
+                      ? '2. Password'
+                      : '2. Greeting (optional)'}
+                  </span>
+                )}
+                {stage === 'logo-ask' && (
+                  <span className="text-zinc-400 dark:text-zinc-500 font-medium">
+                    Center logo?
+                  </span>
+                )}
+                {stage === 'logo-pick' && (
+                  <span className="text-zinc-400 dark:text-zinc-500 font-medium">
+                    Choose logo
+                  </span>
+                )}
               </div>
-            )}
-          </div>
 
-          {/* Secondary Inputs for WhatsApp or WiFi */}
-          {selectedType === 'whatsapp' && (
-            <div className="w-full h-11 px-4 rounded-full bg-white/80 dark:bg-[#12131a]/90 border border-[#BAE6FD]/80 dark:border-white/[0.08] flex items-center gap-2.5">
-              <WhatsAppIcon className="w-4 h-4 text-[#25D366] shrink-0" />
-              <input
-                type="text"
-                value={content.whatsappMessage}
-                onChange={(e) =>
-                  onChangeContent({ whatsappMessage: e.target.value })
-                }
-                placeholder="Pre-filled WhatsApp message (optional)"
-                aria-label="Pre-filled WhatsApp message"
-                className="flex-1 min-w-0 bg-transparent text-[13.5px] text-[#0C2D48] dark:text-white placeholder:text-[#7AA3C2] dark:placeholder:text-[#A3A3B2] focus:outline-none"
-              />
+              {/* Clean Progress Dots */}
+              <div
+                className="inline-flex items-center gap-1.5"
+                aria-label={`Step ${activeStepNumber} of ${totalSteps}`}
+              >
+                {Array.from({ length: totalSteps }).map((_, idx) => {
+                  const stepNum = idx + 1;
+                  const isCurrent = stepNum === activeStepNumber;
+                  const isPast = stepNum < activeStepNumber;
+                  return (
+                    <span
+                      key={stepNum}
+                      className={`h-1.5 rounded-full transition-all ${
+                        isCurrent
+                          ? 'w-5 bg-[#111113] dark:bg-white'
+                          : isPast
+                            ? 'w-1.5 bg-zinc-400 dark:bg-zinc-500'
+                            : 'w-1.5 bg-zinc-200 dark:bg-white/15'
+                      }`}
+                    />
+                  );
+                })}
+              </div>
             </div>
           )}
 
-          {selectedType === 'wifi' && (
-            <div className="space-y-2">
-              {content.wifiEncryption !== 'nopass' && (
-                <div className="w-full h-11 px-4 rounded-full bg-white/80 dark:bg-[#12131a]/90 border border-[#BAE6FD]/80 dark:border-white/[0.08] flex items-center gap-2.5">
-                  <span className="text-[12px] font-semibold text-[#0369A1] dark:text-[#A3A3B2] shrink-0">
-                    Password
+          {/* STAGE A: Interactive Boolean Question ("Wanna add a logo?") */}
+          {!isUpToDate && stage === 'logo-ask' ? (
+            <div className="w-full p-2.5 sm:pl-5 sm:pr-2.5 rounded-[28px] sm:rounded-full bg-white dark:bg-[#121215] border border-zinc-200/90 dark:border-white/[0.11] shadow-[0_8px_28px_rgba(0,0,0,0.05)] dark:shadow-[0_12px_36px_rgba(0,0,0,0.5)] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 amicro-modal-in">
+              <div className="flex items-center gap-2.5 px-2.5 sm:px-0 py-1 sm:py-0 min-w-0">
+                <span className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-white/[0.08] text-zinc-900 dark:text-white flex items-center justify-center shrink-0">
+                  <ImagePlus className="w-4 h-4" />
+                </span>
+                <span className="text-[14.5px] font-semibold text-zinc-900 dark:text-white truncate">
+                  Wanna add a logo inside your QR?
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleChooseYesLogo}
+                  className="flex-1 sm:flex-none h-11 px-5 rounded-full bg-zinc-100 dark:bg-white/[0.08] hover:bg-zinc-200/80 dark:hover:bg-white/[0.14] text-zinc-900 dark:text-white text-[13.5px] font-semibold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
+                >
+                  <Check className="w-4 h-4" strokeWidth={2.4} />
+                  Yes, add logo
+                </button>
+                <button
+                  type="button"
+                  onClick={handleChooseNoLogo}
+                  className="flex-1 sm:flex-none h-11 px-5 rounded-full bg-[#111113] dark:bg-white text-white dark:text-[#09090B] hover:opacity-90 active:scale-[0.985] text-[13.5px] font-semibold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shadow-xs"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  No, generate
+                </button>
+              </div>
+            </div>
+          ) : !isUpToDate && stage === 'logo-pick' ? (
+            /* STAGE B: Interactive Inline Logo Picker Tray (Only shown AFTER user answers "Yes"!) */
+            <div className="w-full rounded-[26px] bg-white dark:bg-[#121215] border border-zinc-200/90 dark:border-white/[0.11] shadow-[0_12px_36px_rgba(0,0,0,0.06)] dark:shadow-[0_16px_44px_rgba(0,0,0,0.55)] p-4 space-y-3.5 amicro-modal-in">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[13px] font-semibold text-zinc-900 dark:text-white">
+                  Pick a brand icon or upload your own
+                </span>
+                <label className="h-8.5 px-3.5 rounded-full bg-zinc-100 dark:bg-white/[0.08] hover:bg-zinc-200/80 dark:hover:bg-white/[0.14] text-zinc-900 dark:text-white text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer">
+                  {design.customLogoDataUrl ? (
+                    <img
+                      src={design.customLogoDataUrl}
+                      alt="Uploaded logo"
+                      className="w-4 h-4 rounded-sm object-contain bg-white"
+                    />
+                  ) : (
+                    <ImagePlus className="w-3.5 h-3.5" />
+                  )}
+                  <span>
+                    {design.customLogoDataUrl ? 'Change file' : 'Upload PNG / SVG'}
                   </span>
                   <input
-                    type="text"
-                    value={content.wifiPassword}
-                    onChange={(e) =>
-                      onChangeContent({ wifiPassword: e.target.value })
-                    }
-                    placeholder="Exact WiFi password (case-sensitive)"
-                    aria-label="WiFi password"
-                    className="flex-1 min-w-0 bg-transparent text-[13.5px] text-[#0C2D48] dark:text-white placeholder:text-[#7AA3C2] dark:placeholder:text-[#A3A3B2] focus:outline-none"
+                    type="file"
+                    accept="image/png,image/jpeg,image/svg+xml,image/webp"
+                    onChange={handleLogoUpload}
+                    className="sr-only"
                   />
-                </div>
-              )}
+                </label>
+              </div>
 
-              {/* WiFi Security + Hidden Network Selector */}
-              <div className="flex flex-wrap items-center justify-center gap-1.5 text-[12px]">
-                {(
-                  [
-                    { id: 'WPA', label: 'WPA / WPA2' },
-                    { id: 'WEP', label: 'WEP' },
-                    { id: 'nopass', label: 'Open (No Password)' },
-                  ] as const
-                ).map((sec) => {
-                  const active = content.wifiEncryption === sec.id;
+              {/* Clean Visual Logo Grid */}
+              <div className="grid grid-cols-5 sm:grid-cols-8 gap-2">
+                {PRESET_LOGOS.filter((p) => p.id !== 'none').map((preset) => {
+                  const active =
+                    design.logoPreset === preset.id &&
+                    design.logoPreset !== 'custom';
+                  const logoSrc = getPresetLogoDataUrl(
+                    preset.id,
+                    design.fgColor,
+                    design.logoShape || 'rounded'
+                  );
                   return (
                     <button
-                      key={sec.id}
+                      key={preset.id}
                       type="button"
+                      title={preset.label}
+                      aria-label={`Select ${preset.label} logo`}
                       onClick={() =>
-                        onChangeContent({ wifiEncryption: sec.id })
+                        onChangeDesign({
+                          logoPreset: preset.id,
+                          customLogoDataUrl: null,
+                          errorCorrection: 'H',
+                        })
                       }
-                      className={`h-7.5 px-3 rounded-full font-medium transition-colors cursor-pointer border ${
+                      className={`h-12 rounded-2xl border flex items-center justify-center transition-all cursor-pointer ${
                         active
-                          ? 'bg-[#0284C7] dark:bg-[#7c4dff] border-transparent text-white'
-                          : 'bg-white/65 dark:bg-[#12131a]/80 border-white/85 dark:border-white/[0.08] text-[#0369A1] dark:text-[#A3A3B2] hover:bg-white dark:hover:text-white'
+                          ? 'bg-zinc-100 dark:bg-white/[0.12] border-zinc-900 dark:border-white ring-2 ring-zinc-900/15 dark:ring-white/25'
+                          : 'bg-zinc-50 dark:bg-white/[0.03] border-zinc-200/80 dark:border-white/[0.08] hover:border-zinc-400 dark:hover:border-white/25'
                       }`}
                     >
-                      {sec.label}
+                      {logoSrc && (
+                        <img
+                          src={logoSrc}
+                          alt={preset.label}
+                          className="w-7 h-7 object-contain"
+                        />
+                      )}
                     </button>
                   );
                 })}
+              </div>
 
+              {/* Generate Action Row */}
+              <div className="flex items-center justify-between gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={() =>
-                    onChangeContent({ wifiHidden: !content.wifiHidden })
-                  }
-                  className={`h-7.5 px-3 rounded-full font-medium transition-colors cursor-pointer border ${
-                    content.wifiHidden
-                      ? 'bg-[#0284C7] dark:bg-[#7c4dff] border-transparent text-white'
-                      : 'bg-white/65 dark:bg-[#12131a]/80 border-white/85 dark:border-white/[0.08] text-[#0369A1] dark:text-[#A3A3B2] hover:bg-white dark:hover:text-white'
-                  }`}
+                  onClick={handleChooseNoLogo}
+                  className="h-10 px-4 rounded-full text-[12.5px] font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors cursor-pointer"
                 >
-                  {content.wifiHidden ? 'Hidden: On' : 'Hidden Network'}
+                  Skip logo
+                </button>
+                <button
+                  type="submit"
+                  className="h-11 px-6 rounded-full bg-[#111113] dark:bg-white text-white dark:text-[#09090B] hover:opacity-90 active:scale-[0.985] text-[14px] font-semibold inline-flex items-center gap-2 transition-all cursor-pointer shadow-xs"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  Generate QR
                 </button>
               </div>
+            </div>
+          ) : (
+            /* STAGE C: Lush Full-Capsule Input + Primary CTA / Download Row */
+            <div className="w-full flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+              <div className="w-full sm:flex-1 h-14 px-5.5 rounded-full bg-white dark:bg-[#121215] border border-zinc-200/95 dark:border-white/[0.11] shadow-[0_6px_24px_rgba(0,0,0,0.04)] dark:shadow-[0_10px_32px_rgba(0,0,0,0.45)] flex items-center gap-2.5 focus-within:border-zinc-900 dark:focus-within:border-white/40 transition-all min-w-0 shrink-0">
+                {renderInputControl()}
+              </div>
+
+              {!isUpToDate ? (
+                <button
+                  type="submit"
+                  className="h-14 px-8 rounded-full bg-[#111113] dark:bg-white text-white dark:text-[#09090B] hover:opacity-92 active:scale-[0.985] text-[15px] font-semibold inline-flex items-center justify-center gap-2 shadow-[0_8px_24px_rgba(0,0,0,0.14)] dark:shadow-[0_8px_24px_rgba(255,255,255,0.08)] transition-all cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <span>{hasGenerated ? 'Update' : 'Next'}</span>
+                  <ArrowRight className="w-4 h-4" strokeWidth={2.3} />
+                </button>
+              ) : (
+                <div className="flex items-center gap-2.5 shrink-0 amicro-dropdown-in">
+                  <button
+                    type="button"
+                    disabled={exportingFormat !== null}
+                    onClick={() => onRequestDownload('png')}
+                    className="flex-1 sm:flex-none h-14 px-7 rounded-full bg-[#111113] dark:bg-white text-white dark:text-[#09090B] hover:opacity-92 active:scale-[0.985] text-[14.5px] font-semibold inline-flex items-center justify-center gap-2 shadow-[0_8px_24px_rgba(0,0,0,0.16)] dark:shadow-[0_8px_24px_rgba(255,255,255,0.08)] disabled:opacity-60 transition-all cursor-pointer whitespace-nowrap"
+                  >
+                    <Download className="w-4 h-4" strokeWidth={2.2} />
+                    <span>{exportingFormat === 'png' ? 'Saving...' : 'Download'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={exportingFormat !== null}
+                    onClick={() => onRequestDownload('svg')}
+                    title="Download Vector SVG"
+                    className="h-14 px-5 rounded-full bg-white dark:bg-[#121215] border border-zinc-200/95 dark:border-white/[0.11] text-zinc-800 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-white/[0.08] dark:hover:text-white text-[13.5px] font-semibold inline-flex items-center justify-center disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap shadow-[0_4px_16px_rgba(0,0,0,0.04)] dark:shadow-none"
+                  >
+                    <span>{exportingFormat === 'svg' ? '...' : 'SVG'}</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* WiFi Security & Hidden Pills — ONLY shown on Step 2 of WiFi onboarding */}
+          {selectedType === 'wifi' && stage === 'step2' && !isUpToDate && (
+            <div className="flex flex-wrap items-center justify-center gap-1.5 text-[12px] pt-0.5 amicro-dropdown-in">
+              {(
+                [
+                  { id: 'WPA', label: 'WPA / WPA2' },
+                  { id: 'WEP', label: 'WEP' },
+                  { id: 'nopass', label: 'Open (No Password)' },
+                ] as const
+              ).map((sec) => {
+                const active = content.wifiEncryption === sec.id;
+                return (
+                  <button
+                    key={sec.id}
+                    type="button"
+                    onClick={() => onChangeContent({ wifiEncryption: sec.id })}
+                    className={`h-7.5 px-3 rounded-full font-medium transition-colors cursor-pointer border ${
+                      active
+                        ? 'bg-[#111113] dark:bg-white border-transparent text-white dark:text-[#09090B]'
+                        : 'bg-white dark:bg-[#121215] border-zinc-200 dark:border-white/[0.09] text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
+                    }`}
+                  >
+                    {sec.label}
+                  </button>
+                );
+              })}
+
+              <button
+                type="button"
+                onClick={() =>
+                  onChangeContent({ wifiHidden: !content.wifiHidden })
+                }
+                className={`h-7.5 px-3 rounded-full font-medium transition-colors cursor-pointer border ${
+                  content.wifiHidden
+                    ? 'bg-[#111113] dark:bg-white border-transparent text-white dark:text-[#09090B]'
+                    : 'bg-white dark:bg-[#121215] border-zinc-200 dark:border-white/[0.09] text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
+                }`}
+              >
+                {content.wifiHidden ? 'Hidden: On' : 'Hidden Network'}
+              </button>
             </div>
           )}
         </form>
 
-        {/* 5. Quick Style Strip (Color Swatches + Direct Hex Code Input + Logo Upload + Copy) */}
-        <div className="flex flex-wrap items-center justify-center gap-2 pt-0.5 max-w-full">
-          {/* Color Swatches + Inline Hex Code Input */}
-          <div className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-white/80 dark:bg-[#12131a]/90 border border-white/90 dark:border-white/[0.08] backdrop-blur-md">
-            {COLOR_SWATCHES.map((swatch) => {
-              const isSelected =
-                !design.useGradient &&
-                design.fgColor.toLowerCase() === swatch.color.toLowerCase();
-              return (
-                <button
-                  key={swatch.color}
-                  type="button"
-                  title={swatch.label}
-                  aria-label={`Set QR color to ${swatch.label}`}
-                  onClick={() => handleApplyColor(swatch.color)}
-                  className={`w-5 h-5 sm:w-5.5 sm:h-5.5 rounded-full transition-transform cursor-pointer flex items-center justify-center shrink-0 ${
-                    isSelected
-                      ? 'scale-110 ring-2 ring-offset-2 ring-offset-white dark:ring-offset-[#12131a] ring-[#0284C7] dark:ring-[#8f66ff]'
-                      : 'hover:scale-110'
-                  }`}
-                  style={{ backgroundColor: swatch.color }}
-                >
-                  {isSelected && (
-                    <Check className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-white" strokeWidth={3} />
-                  )}
-                </button>
-              );
-            })}
+        {/* 4. Post-Generation Quick Controls (Color Swatches + Hex + Style + Logo + Copy)
+              Hidden until user has actually generated their QR so Step 1 stays ultra-clean! */}
+        {hasGenerated && (
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-0.5 max-w-full amicro-modal-in">
+            {/* Color Swatches + Direct Hex Code Input */}
+            <div className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-white dark:bg-[#121215] border border-zinc-200/90 dark:border-white/[0.09] shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
+              {COLOR_SWATCHES.map((swatch) => {
+                const isSelected =
+                  !design.useGradient &&
+                  design.fgColor.toLowerCase() === swatch.color.toLowerCase();
+                return (
+                  <button
+                    key={swatch.color}
+                    type="button"
+                    title={swatch.label}
+                    aria-label={`Set QR color to ${swatch.label}`}
+                    onClick={() => handleApplyColor(swatch.color)}
+                    className={`w-5 h-5 sm:w-5.5 sm:h-5.5 rounded-full transition-transform cursor-pointer flex items-center justify-center shrink-0 ring-1 ring-black/10 dark:ring-white/15 ${
+                      isSelected
+                        ? 'scale-110 ring-2 ring-offset-2 ring-offset-white dark:ring-offset-[#121215] ring-zinc-900 dark:ring-white'
+                        : 'hover:scale-110'
+                    }`}
+                    style={{ backgroundColor: swatch.color }}
+                  >
+                    {isSelected && (
+                      <Check
+                        className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-white"
+                        strokeWidth={3}
+                      />
+                    )}
+                  </button>
+                );
+              })}
 
-            {/* Native Color Wheel */}
-            <label
-              title="Pick any color"
-              className="relative w-5 h-5 sm:w-5.5 sm:h-5.5 rounded-full border border-[#BAE6FD] dark:border-white/20 cursor-pointer overflow-hidden hover:scale-110 transition-transform shrink-0"
-              style={{
-                background:
-                  'conic-gradient(#0284C7, #7c4dff, #E11D48, #F59E0B, #16A34A, #0284C7)',
-              }}
-            >
-              <input
-                type="color"
-                value={design.fgColor}
-                onChange={(e) => handleApplyColor(e.target.value)}
-                aria-label="Pick custom QR color"
-                className="sr-only"
-              />
-            </label>
-
-            {/* Divider + Direct Hex Code Input */}
-            <span className="w-px h-4 bg-[#BAE6FD] dark:bg-white/12 mx-0.5" aria-hidden="true" />
-            <input
-              type="text"
-              value={quickHex}
-              onChange={(e) => handleQuickHexChange(e.target.value)}
-              onBlur={() => setQuickHex(design.fgColor.toUpperCase())}
-              maxLength={7}
-              spellCheck={false}
-              aria-label="Enter hex color code"
-              title="Type any hex color code (e.g. #FF3366)"
-              className="w-[68px] bg-transparent font-mono text-[11.5px] font-semibold uppercase text-[#0C2D48] dark:text-[#e4e4ec] focus:outline-none text-center"
-            />
-          </div>
-
-          {/* 1-Click Logo Upload */}
-          <div className="inline-flex items-center gap-1">
-            <label className="h-8.5 px-3.5 rounded-full bg-white/80 dark:bg-[#12131a]/90 border border-white/90 dark:border-white/[0.08] hover:bg-white dark:hover:bg-[#1b1c26] text-[#0369A1] dark:text-[#c8c8d4] dark:hover:text-white text-[12.5px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer backdrop-blur-md">
-              {design.customLogoDataUrl ? (
-                <img
-                  src={design.customLogoDataUrl}
-                  alt="Uploaded logo"
-                  className="w-4 h-4 rounded-sm object-contain bg-white"
-                />
-              ) : (
-                <ImagePlus className="w-3.5 h-3.5" />
-              )}
-              <span>{design.customLogoDataUrl ? 'Change Logo' : 'Add Logo'}</span>
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/svg+xml,image/webp"
-                onChange={handleLogoUpload}
-                className="sr-only"
-              />
-            </label>
-
-            {design.customLogoDataUrl && (
-              <button
-                type="button"
-                onClick={() =>
-                  onChangeDesign({
-                    customLogoDataUrl: null,
-                    logoPreset: 'none',
-                    errorCorrection: 'M',
-                  })
-                }
-                title="Remove logo"
-                aria-label="Remove uploaded logo"
-                className="w-8 h-8 rounded-full bg-white/80 dark:bg-[#12131a]/90 border border-white/90 dark:border-white/[0.08] text-[#DC2626] hover:bg-white dark:hover:bg-[#1b1c26] flex items-center justify-center transition-colors cursor-pointer"
+              {/* Native Color Wheel */}
+              <label
+                title="Pick any color"
+                className="relative w-5 h-5 sm:w-5.5 sm:h-5.5 rounded-full border border-zinc-300 dark:border-white/20 cursor-pointer overflow-hidden hover:scale-110 transition-transform shrink-0"
+                style={{
+                  background:
+                    'conic-gradient(#111113, #2563EB, #059669, #F59E0B, #DC2626, #111113)',
+                }}
               >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
+                <input
+                  type="color"
+                  value={design.fgColor}
+                  onChange={(e) => handleApplyColor(e.target.value)}
+                  aria-label="Pick custom QR color"
+                  className="sr-only"
+                />
+              </label>
 
-          {/* Copy Content Pill */}
-          {hasGenerated && (
+              <span
+                className="w-px h-4 bg-zinc-200 dark:bg-white/12 mx-0.5"
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                value={quickHex}
+                onChange={(e) => handleQuickHexChange(e.target.value)}
+                onBlur={() => setQuickHex(design.fgColor.toUpperCase())}
+                maxLength={7}
+                spellCheck={false}
+                aria-label="Enter hex color code"
+                title="Type any hex color code (e.g. #111113)"
+                className="w-[68px] bg-transparent font-mono text-[11.5px] font-semibold uppercase text-zinc-900 dark:text-zinc-200 focus:outline-none text-center"
+              />
+            </div>
+
+            {/* Customize Style & Frames Button */}
+            <button
+              type="button"
+              onClick={() => setEditorOpen((v) => !v)}
+              className={`h-8.5 px-3.5 rounded-full text-[12.5px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer border ${
+                editorOpen
+                  ? 'bg-[#111113] dark:bg-white border-transparent text-white dark:text-[#09090B]'
+                  : 'bg-white dark:bg-[#121215] border-zinc-200/90 dark:border-white/[0.09] text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white'
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>{editorOpen ? 'Close style' : 'Style & logo'}</span>
+            </button>
+
+            {/* Copy Content Pill */}
             <button
               type="button"
               onClick={handleCopyPayload}
-              className="h-8.5 px-3.5 rounded-full bg-white/80 dark:bg-[#12131a]/90 border border-white/90 dark:border-white/[0.08] hover:bg-white dark:hover:bg-[#1b1c26] text-[#0369A1] dark:text-[#c8c8d4] dark:hover:text-white text-[12.5px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer backdrop-blur-md"
+              className="h-8.5 px-3.5 rounded-full bg-white dark:bg-[#121215] border border-zinc-200/90 dark:border-white/[0.09] hover:bg-zinc-50 dark:hover:bg-white/[0.06] text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white text-[12.5px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               {copied ? (
                 <>
-                  <Check className="w-3.5 h-3.5 text-[#16A34A]" />
+                  <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                   <span>Copied</span>
                 </>
               ) : (
@@ -866,11 +1309,11 @@ export function SkyQRStudio({
                 </>
               )}
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
-      {/* Mobile backdrop when sidebar is open (z-40 sits cleanly above CreatorBadgeWidget at z-30) */}
+      {/* Mobile backdrop when sidebar is open */}
       {editorOpen && (
         <div
           onClick={() => setEditorOpen(false)}
@@ -879,33 +1322,33 @@ export function SkyQRStudio({
         />
       )}
 
-      {/* Responsive Style & Logo Sidebar: Bottom Sheet on Mobile, Floating Right Sidebar on Desktop */}
+      {/* Responsive Style & Logo Sidebar: Bottom Sheet on Mobile, Floating macOS Inspector on Desktop */}
       {editorOpen && (
         <aside
           aria-label="Customize QR Code"
-          className="fixed inset-x-0 bottom-0 max-h-[84vh] rounded-t-[28px] lg:inset-auto lg:top-20 lg:right-5 lg:bottom-20 lg:w-[348px] lg:max-h-none lg:rounded-[26px] z-50 bg-white/96 dark:bg-[#12131a]/97 backdrop-blur-xl border border-b-0 lg:border-b border-[#BAE6FD]/90 dark:border-white/[0.09] shadow-[0_-16px_48px_rgba(2,132,199,0.18)] lg:shadow-[0_24px_64px_rgba(2,132,199,0.18)] dark:shadow-[0_24px_68px_rgba(0,0,0,0.75)] flex flex-col overflow-hidden amicro-modal-in"
+          className="fixed inset-x-0 bottom-0 max-h-[84vh] rounded-t-[28px] lg:inset-auto lg:top-20 lg:right-5 lg:bottom-20 lg:w-[348px] lg:max-h-none lg:rounded-[24px] z-50 bg-white/98 dark:bg-[#121215]/98 backdrop-blur-xl border border-b-0 lg:border-b border-zinc-200/95 dark:border-white/[0.09] shadow-[0_-16px_48px_rgba(0,0,0,0.12)] lg:shadow-[0_24px_64px_rgba(0,0,0,0.1)] dark:shadow-[0_24px_68px_rgba(0,0,0,0.75)] flex flex-col overflow-hidden amicro-modal-in"
         >
           {/* Mobile Sheet Handle */}
           <div className="lg:hidden flex justify-center pt-2.5 pb-0.5 shrink-0">
-            <span className="w-10 h-1 rounded-full bg-[#BAE6FD] dark:bg-white/20" />
+            <span className="w-10 h-1 rounded-full bg-zinc-300 dark:bg-white/20" />
           </div>
 
           {/* Sidebar Header */}
-          <div className="px-5 py-3.5 lg:py-4 border-b border-[#E0F2FE] dark:border-white/[0.06] flex items-center justify-between gap-2 shrink-0">
+          <div className="px-5 py-3.5 lg:py-4 border-b border-zinc-100 dark:border-white/[0.07] flex items-center justify-between gap-2 shrink-0">
             <div className="flex items-center gap-2">
-              <Palette className="w-4 h-4 text-[#0284C7] dark:text-[#8f66ff]" />
-              <h2 className="text-[14.5px] font-bold text-[#0C2D48] dark:text-white tracking-[-0.01em]">
+              <Palette className="w-4 h-4 text-zinc-900 dark:text-white" />
+              <h2 className="text-[14.5px] font-bold text-zinc-900 dark:text-white tracking-[-0.015em]">
                 Style &amp; Logo
               </h2>
-              <span className="px-2 py-0.5 rounded-full bg-[#E0F2FE] dark:bg-[#7c4dff]/18 text-[#0369A1] dark:text-[#c4b5fd] text-[10.5px] font-semibold">
-                All Free
+              <span className="text-[11px] font-medium text-zinc-400 dark:text-zinc-500">
+                · Free
               </span>
             </div>
             <button
               type="button"
               onClick={() => setEditorOpen(false)}
               aria-label="Close customize sidebar"
-              className="w-8 h-8 rounded-full bg-[#F0F9FF] dark:bg-white/[0.06] text-[#0369A1] dark:text-[#c8c8d4] hover:bg-[#E0F2FE] dark:hover:bg-white/[0.12] dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-white/[0.06] text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-white/[0.12] hover:text-zinc-950 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -915,8 +1358,8 @@ export function SkyQRStudio({
           <div className="flex-1 overflow-y-auto studio-scroll p-5 space-y-5">
             {/* 1. Free 1-Click Style Themes */}
             <div className="space-y-2">
-              <span className="text-[12px] font-semibold text-[#0369A1] dark:text-[#A3A3B2] block">
-                Free Themes
+              <span className="text-[12px] font-semibold text-zinc-600 dark:text-zinc-400 block">
+                Presets
               </span>
               <div className="grid grid-cols-3 gap-1.5">
                 {FREE_STYLE_THEMES.map((theme) => (
@@ -924,10 +1367,10 @@ export function SkyQRStudio({
                     key={theme.id}
                     type="button"
                     onClick={() => onChangeDesign(theme.patch)}
-                    className="h-9 px-2.5 rounded-xl bg-[#F0F9FF] dark:bg-white/[0.05] hover:bg-[#E0F2FE] dark:hover:bg-white/[0.1] border border-transparent hover:border-[#7DD3FC] dark:hover:border-[#8f66ff]/40 text-[12px] font-medium text-[#0C2D48] dark:text-[#e4e4ec] inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
+                    className="h-9 px-2.5 rounded-xl bg-zinc-50 dark:bg-white/[0.04] hover:bg-zinc-100 dark:hover:bg-white/[0.09] border border-zinc-200/75 dark:border-white/[0.07] hover:border-zinc-300 dark:hover:border-white/20 text-[12px] font-medium text-zinc-800 dark:text-zinc-200 inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
                   >
                     <span
-                      className="w-3.5 h-3.5 rounded-full shrink-0 ring-1 ring-black/10 dark:ring-white/20"
+                      className="w-3.5 h-3.5 rounded-full shrink-0 ring-1 ring-black/15 dark:ring-white/20"
                       style={{ background: theme.preview }}
                     />
                     <span className="truncate">{theme.label}</span>
@@ -936,22 +1379,21 @@ export function SkyQRStudio({
               </div>
             </div>
 
-            {/* 2. Colors & Hex Code Inputs (Solid or Gradient + Background) */}
-            <div className="space-y-3 pt-1 border-t border-[#E0F2FE] dark:border-white/[0.06]">
+            {/* 2. Colors & Hex Code Inputs */}
+            <div className="space-y-3 pt-1 border-t border-zinc-100 dark:border-white/[0.07]">
               <div className="flex items-center justify-between pt-2">
-                <span className="text-[12px] font-semibold text-[#0369A1] dark:text-[#A3A3B2]">
-                  Colors &amp; Hex Code
+                <span className="text-[12px] font-semibold text-zinc-600 dark:text-zinc-400">
+                  Colors &amp; Hex
                 </span>
 
-                {/* Solid / Gradient Toggle */}
-                <div className="inline-flex items-center p-0.5 rounded-full bg-[#F0F9FF] dark:bg-white/[0.05] border border-[#BAE6FD]/70 dark:border-white/[0.08]">
+                <div className="inline-flex items-center p-0.5 rounded-full bg-zinc-100 dark:bg-white/[0.05] border border-zinc-200/70 dark:border-white/[0.08]">
                   <button
                     type="button"
                     onClick={() => onChangeDesign({ useGradient: false })}
                     className={`h-6 px-2.5 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
                       !design.useGradient
-                        ? 'bg-[#0284C7] dark:bg-[#7c4dff] text-white'
-                        : 'text-[#5B87A8] dark:text-[#A3A3B2]'
+                        ? 'bg-[#111113] dark:bg-white text-white dark:text-[#09090B]'
+                        : 'text-zinc-500 dark:text-zinc-400'
                     }`}
                   >
                     Solid
@@ -961,8 +1403,8 @@ export function SkyQRStudio({
                     onClick={() => onChangeDesign({ useGradient: true })}
                     className={`h-6 px-2.5 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
                       design.useGradient
-                        ? 'bg-[#0284C7] dark:bg-[#7c4dff] text-white'
-                        : 'text-[#5B87A8] dark:text-[#A3A3B2]'
+                        ? 'bg-[#111113] dark:bg-white text-white dark:text-[#09090B]'
+                        : 'text-zinc-500 dark:text-zinc-400'
                     }`}
                   >
                     Gradient
@@ -1011,78 +1453,37 @@ export function SkyQRStudio({
               )}
             </div>
 
-            {/* 3. Pattern Style (6 Free Styles) */}
-            <div className="space-y-2 pt-1 border-t border-[#E0F2FE] dark:border-white/[0.06]">
-              <span className="text-[12px] font-semibold text-[#0369A1] dark:text-[#A3A3B2] block pt-2">
-                Pattern Style
-              </span>
-              <div className="grid grid-cols-3 gap-1.5">
-                {DOT_OPTIONS.map((dot) => {
-                  const active = design.dotStyle === dot.id;
-                  return (
-                    <button
-                      key={dot.id}
-                      type="button"
-                      onClick={() => onChangeDesign({ dotStyle: dot.id })}
-                      className={`h-8.5 rounded-xl text-[12px] font-medium transition-all cursor-pointer ${
-                        active
-                          ? 'bg-[#0284C7] dark:bg-[#7c4dff] text-white shadow-xs'
-                          : 'bg-[#F0F9FF] dark:bg-white/[0.05] text-[#0C4A6E] dark:text-[#c8c8d4] hover:bg-[#E0F2FE] dark:hover:bg-white/[0.09] dark:hover:text-white'
-                      }`}
-                    >
-                      {dot.label}
-                    </button>
-                  );
-                })}
+            {/* 3. Visual Frame Style Picker (12 Free Vector Frames) */}
+            <div className="space-y-2.5 pt-1 border-t border-zinc-100 dark:border-white/[0.07]">
+              <div className="flex items-center justify-between pt-2">
+                <span className="text-[12px] font-semibold text-zinc-600 dark:text-zinc-400">
+                  Frame Style
+                </span>
+                <span className="text-[11px] font-medium text-zinc-400 dark:text-zinc-500">
+                  12 Free
+                </span>
               </div>
-            </div>
 
-            {/* 4. Corner Eyes (3 Free Styles) */}
-            <div className="space-y-2">
-              <span className="text-[12px] font-semibold text-[#0369A1] dark:text-[#A3A3B2] block">
-                Corner Eyes
-              </span>
-              <div className="grid grid-cols-3 gap-1.5">
-                {EYE_OPTIONS.map((eye) => {
-                  const active = design.eyeStyle === eye.id;
-                  return (
-                    <button
-                      key={eye.id}
-                      type="button"
-                      onClick={() => onChangeDesign({ eyeStyle: eye.id })}
-                      className={`h-8.5 rounded-xl text-[12px] font-medium transition-all cursor-pointer ${
-                        active
-                          ? 'bg-[#0284C7] dark:bg-[#7c4dff] text-white shadow-xs'
-                          : 'bg-[#F0F9FF] dark:bg-white/[0.05] text-[#0C4A6E] dark:text-[#c8c8d4] hover:bg-[#E0F2FE] dark:hover:bg-white/[0.09] dark:hover:text-white'
-                      }`}
-                    >
-                      {eye.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* 5. Frame Style (5 Free Styles) */}
-            <div className="space-y-2.5 pt-1 border-t border-[#E0F2FE] dark:border-white/[0.06]">
-              <span className="text-[12px] font-semibold text-[#0369A1] dark:text-[#A3A3B2] block pt-2">
-                Frame
-              </span>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="grid grid-cols-4 gap-2">
                 {FRAME_OPTIONS.map((frame) => {
                   const active = design.frameStyle === frame.id;
                   return (
                     <button
                       key={frame.id}
                       type="button"
+                      title={frame.label}
+                      aria-label={`Frame style: ${frame.label}`}
                       onClick={() => onChangeDesign({ frameStyle: frame.id })}
-                      className={`h-8.5 px-3 rounded-xl text-[12px] font-medium transition-all cursor-pointer ${
+                      className={`group flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl border transition-all cursor-pointer ${
                         active
-                          ? 'bg-[#0284C7] dark:bg-[#7c4dff] text-white shadow-xs'
-                          : 'bg-[#F0F9FF] dark:bg-white/[0.05] text-[#0C4A6E] dark:text-[#c8c8d4] hover:bg-[#E0F2FE] dark:hover:bg-white/[0.09] dark:hover:text-white'
+                          ? 'bg-zinc-900/5 dark:bg-white/[0.11] border-zinc-900 dark:border-white text-zinc-950 dark:text-white ring-2 ring-zinc-900/12 dark:ring-white/20'
+                          : 'bg-zinc-50 dark:bg-white/[0.03] border-zinc-200/75 dark:border-white/[0.07] text-zinc-700 dark:text-zinc-300 hover:border-zinc-400 dark:hover:border-white/20 hover:bg-zinc-100/70 dark:hover:bg-white/[0.07]'
                       }`}
                     >
-                      {frame.label}
+                      <FrameThumbnail frame={frame.id} />
+                      <span className="text-[10px] font-semibold leading-none tracking-tight truncate max-w-full">
+                        {frame.label}
+                      </span>
                     </button>
                   );
                 })}
@@ -1098,18 +1499,110 @@ export function SkyQRStudio({
                   }
                   placeholder="Frame text (e.g. SCAN ME)"
                   aria-label="Frame text"
-                  className="w-full h-9.5 px-3.5 rounded-xl bg-[#F0F9FF] dark:bg-white/[0.05] border border-[#BAE6FD] dark:border-white/[0.08] text-[13px] font-medium text-[#0C2D48] dark:text-white placeholder:text-[#7AA3C2] dark:placeholder:text-[#A3A3B2] focus:outline-none focus:border-[#0284C7] dark:focus:border-[#8f66ff]"
+                  className="w-full h-9.5 px-3.5 rounded-xl bg-zinc-50 dark:bg-white/[0.04] border border-zinc-200 dark:border-white/[0.09] text-[13px] font-medium text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-zinc-900 dark:focus:border-white/40"
                 />
               )}
             </div>
 
-            {/* 6. Center Logo Upload, Shape & Free Preset Icons */}
-            <div className="space-y-2.5 pt-1 border-t border-[#E0F2FE] dark:border-white/[0.06]">
+            {/* 4. Visual Pattern Style Picker */}
+            <div className="space-y-2.5 pt-1 border-t border-zinc-100 dark:border-white/[0.07]">
+              <span className="text-[12px] font-semibold text-zinc-600 dark:text-zinc-400 block pt-2">
+                Pattern Style
+              </span>
+              <div className="grid grid-cols-3 gap-2">
+                {DOT_OPTIONS.map((dot) => {
+                  const active = design.dotStyle === dot.id;
+                  return (
+                    <button
+                      key={dot.id}
+                      type="button"
+                      title={dot.label}
+                      onClick={() => onChangeDesign({ dotStyle: dot.id })}
+                      className={`flex flex-col items-center justify-center gap-1.5 py-2.5 px-2 rounded-2xl border transition-all cursor-pointer ${
+                        active
+                          ? 'bg-zinc-900/5 dark:bg-white/[0.11] border-zinc-900 dark:border-white text-zinc-950 dark:text-white ring-2 ring-zinc-900/12 dark:ring-white/20'
+                          : 'bg-zinc-50 dark:bg-white/[0.03] border-zinc-200/75 dark:border-white/[0.07] text-zinc-700 dark:text-zinc-300 hover:border-zinc-400 dark:hover:border-white/20 hover:bg-zinc-100/70 dark:hover:bg-white/[0.07]'
+                      }`}
+                    >
+                      <DotPatternThumbnail style={dot.id} />
+                      <span className="text-[10.5px] font-semibold leading-none">
+                        {dot.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 5. Visual Corner Frame & Corner Dot Pickers */}
+            <div className="grid grid-cols-2 gap-3 pt-1">
+              <div className="space-y-2">
+                <span className="text-[11.5px] font-semibold text-zinc-600 dark:text-zinc-400 block">
+                  Corner Frame
+                </span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {EYE_OPTIONS.map((eye) => {
+                    const active = design.eyeStyle === eye.id;
+                    return (
+                      <button
+                        key={eye.id}
+                        type="button"
+                        title={eye.label}
+                        aria-label={`Corner frame: ${eye.label}`}
+                        onClick={() => onChangeDesign({ eyeStyle: eye.id })}
+                        className={`h-11 rounded-xl border flex items-center justify-center transition-all cursor-pointer ${
+                          active
+                            ? 'bg-zinc-900/5 dark:bg-white/[0.11] border-zinc-900 dark:border-white text-zinc-950 dark:text-white ring-2 ring-zinc-900/12 dark:ring-white/20'
+                            : 'bg-zinc-50 dark:bg-white/[0.03] border-zinc-200/75 dark:border-white/[0.07] text-zinc-700 dark:text-zinc-300 hover:border-zinc-400 dark:hover:border-white/20'
+                        }`}
+                      >
+                        <EyeFrameThumbnail style={eye.id} />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <span className="text-[11.5px] font-semibold text-zinc-600 dark:text-zinc-400 block">
+                  Corner Dot
+                </span>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {EYE_DOT_OPTIONS.map((dotOpt) => {
+                    const currentEyeDot: EyeDotStyle =
+                      design.eyeDotStyle ??
+                      (design.eyeStyle === 'square' ? 'square' : 'dot');
+                    const active = currentEyeDot === dotOpt.id;
+                    return (
+                      <button
+                        key={dotOpt.id}
+                        type="button"
+                        title={dotOpt.label}
+                        aria-label={`Corner dot: ${dotOpt.label}`}
+                        onClick={() =>
+                          onChangeDesign({ eyeDotStyle: dotOpt.id })
+                        }
+                        className={`h-11 rounded-xl border flex items-center justify-center transition-all cursor-pointer ${
+                          active
+                            ? 'bg-zinc-900/5 dark:bg-white/[0.11] border-zinc-900 dark:border-white text-zinc-950 dark:text-white ring-2 ring-zinc-900/12 dark:ring-white/20'
+                            : 'bg-zinc-50 dark:bg-white/[0.03] border-zinc-200/75 dark:border-white/[0.07] text-zinc-700 dark:text-zinc-300 hover:border-zinc-400 dark:hover:border-white/20'
+                        }`}
+                      >
+                        <EyeDotThumbnail style={dotOpt.id} />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* 6. Visual Center Logo Picker */}
+            <div className="space-y-2.5 pt-1 border-t border-zinc-100 dark:border-white/[0.07]">
               <div className="flex items-center justify-between pt-2">
-                <span className="text-[12px] font-semibold text-[#0369A1] dark:text-[#A3A3B2]">
+                <span className="text-[12px] font-semibold text-zinc-600 dark:text-zinc-400">
                   Center Logo
                 </span>
-                {design.customLogoDataUrl && (
+                {design.logoPreset !== 'none' && (
                   <button
                     type="button"
                     onClick={() =>
@@ -1119,20 +1612,28 @@ export function SkyQRStudio({
                         errorCorrection: 'M',
                       })
                     }
-                    className="inline-flex items-center gap-1 text-[11.5px] font-medium text-[#DC2626] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[11.5px] font-medium text-red-600 dark:text-red-400 hover:underline cursor-pointer"
                   >
                     <Trash2 className="w-3 h-3" />
-                    Remove
+                    Clear
                   </button>
                 )}
               </div>
 
-              <label className="w-full h-10 px-3.5 rounded-xl border border-dashed border-[#0284C7] dark:border-[#8f66ff]/60 bg-[#F0F9FF] dark:bg-[#7c4dff]/10 hover:bg-[#E0F2FE] dark:hover:bg-[#7c4dff]/18 text-[#0369A1] dark:text-[#c8c8d4] text-[12.5px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer">
-                <ImagePlus className="w-4 h-4" />
+              <label className="w-full h-11 px-3.5 rounded-2xl border border-dashed border-zinc-300 dark:border-white/20 bg-zinc-50 dark:bg-white/[0.03] hover:bg-zinc-100 dark:hover:bg-white/[0.07] text-zinc-700 dark:text-zinc-300 text-[12.5px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer">
+                {design.customLogoDataUrl ? (
+                  <img
+                    src={design.customLogoDataUrl}
+                    alt="Uploaded logo"
+                    className="w-6 h-6 rounded-md object-contain bg-white p-0.5 shadow-2xs"
+                  />
+                ) : (
+                  <ImagePlus className="w-4 h-4" />
+                )}
                 <span>
                   {design.customLogoDataUrl
-                    ? 'Replace uploaded logo'
-                    : 'Upload PNG / SVG logo'}
+                    ? 'Replace custom logo'
+                    : 'Upload custom PNG / SVG'}
                 </span>
                 <input
                   type="file"
@@ -1151,10 +1652,10 @@ export function SkyQRStudio({
                         key={shape.id}
                         type="button"
                         onClick={() => onChangeDesign({ logoShape: shape.id })}
-                        className={`h-7.5 rounded-lg text-[11.5px] font-medium transition-all cursor-pointer ${
+                        className={`h-7.5 rounded-xl text-[11.5px] font-semibold transition-all cursor-pointer ${
                           active
-                            ? 'bg-[#0284C7] dark:bg-[#7c4dff] text-white'
-                            : 'bg-[#F0F9FF] dark:bg-white/[0.05] text-[#0C4A6E] dark:text-[#c8c8d4]'
+                            ? 'bg-[#111113] dark:bg-white text-white dark:text-[#09090B]'
+                            : 'bg-zinc-100 dark:bg-white/[0.05] text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-white/[0.09]'
                         }`}
                       >
                         {shape.label}
@@ -1164,28 +1665,46 @@ export function SkyQRStudio({
                 </div>
               )}
 
-              <div className="flex flex-wrap gap-1.5">
-                {LOGO_PRESETS.map((preset) => {
+              <div className="grid grid-cols-4 gap-2">
+                {PRESET_LOGOS.map((preset) => {
                   const active =
                     design.logoPreset === preset.id &&
                     !(preset.id !== 'none' && design.logoPreset === 'custom');
+                  const logoSrc =
+                    preset.id !== 'none'
+                      ? getPresetLogoDataUrl(
+                          preset.id,
+                          design.fgColor,
+                          design.logoShape || 'rounded'
+                        )
+                      : undefined;
                   return (
                     <button
                       key={preset.id}
                       type="button"
+                      title={preset.label}
+                      aria-label={`Center logo: ${preset.label}`}
                       onClick={() =>
                         onChangeDesign({
                           logoPreset: preset.id,
                           errorCorrection: preset.id === 'none' ? 'M' : 'H',
                         })
                       }
-                      className={`h-8 px-3 rounded-full text-[12px] font-medium transition-all cursor-pointer ${
+                      className={`h-13 rounded-2xl border flex items-center justify-center transition-all cursor-pointer ${
                         active
-                          ? 'bg-[#0284C7] dark:bg-[#7c4dff] text-white'
-                          : 'bg-[#F0F9FF] dark:bg-white/[0.05] text-[#0C4A6E] dark:text-[#c8c8d4] hover:bg-[#E0F2FE] dark:hover:bg-white/[0.09] dark:hover:text-white'
+                          ? 'bg-zinc-900/5 dark:bg-white/[0.11] border-zinc-900 dark:border-white ring-2 ring-zinc-900/12 dark:ring-white/20'
+                          : 'bg-zinc-50 dark:bg-white/[0.03] border-zinc-200/75 dark:border-white/[0.07] hover:border-zinc-400 dark:hover:border-white/20 hover:bg-zinc-100/70 dark:hover:bg-white/[0.07]'
                       }`}
                     >
-                      {preset.label}
+                      {preset.id === 'none' ? (
+                        <Ban className="w-5 h-5 text-zinc-400 dark:text-zinc-500" />
+                      ) : logoSrc ? (
+                        <img
+                          src={logoSrc}
+                          alt={preset.label}
+                          className="w-8 h-8 object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.12)]"
+                        />
+                      ) : null}
                     </button>
                   );
                 })}
@@ -1194,7 +1713,7 @@ export function SkyQRStudio({
           </div>
 
           {/* Sidebar Footer */}
-          <div className="px-5 py-3 border-t border-[#E0F2FE] dark:border-white/[0.06] text-[11.5px] text-center text-[#5B87A8] dark:text-[#A3A3B2] shrink-0">
+          <div className="px-5 py-3 border-t border-zinc-100 dark:border-white/[0.07] text-[11.5px] text-center text-zinc-500 dark:text-zinc-400 shrink-0">
             {isSignedIn
               ? '100% Free · Saves to My QRs on download'
               : '100% Free · Sign in with Google to download'}

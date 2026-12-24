@@ -6,6 +6,8 @@ import {
   ChevronRight,
   Clock,
   Copy,
+  Eye,
+  EyeOff,
   FileText,
   Globe,
   Info,
@@ -40,6 +42,7 @@ export function PhonePreview({
   const [rating, setRating] = useState(5);
   const [copiedCode, setCopiedCode] = useState(false);
   const [wifiJoined, setWifiJoined] = useState(false);
+  const [showWifiPass, setShowWifiPass] = useState(false);
   const [audioPlaying, setAudioPlaying] = useState(false);
   const [formSubmitted, setFormSubmitted] = useState(false);
   const [tappedLinkId, setTappedLinkId] = useState<string | null>(null);
@@ -73,92 +76,131 @@ export function PhonePreview({
     }
 
     switch (type) {
-      case 'website':
+      case 'website': {
+        const cleanUrl = content.websiteUrl.trim()
+          ? /^https?:\/\//i.test(content.websiteUrl.trim())
+            ? content.websiteUrl.trim()
+            : `https://${content.websiteUrl.trim()}`
+          : 'https://yourdomain.com';
+        const host = getHostname(cleanUrl);
         return (
-          <div className="flex flex-col h-full">
-            <div className="px-3.5 pt-1.5 pb-2.5 border-b border-[#F4F4F5]">
-              <div className="flex items-center justify-center gap-1.5 h-7 rounded-full bg-[#F4F4F5] px-3 text-[10.5px] text-[#52525B] truncate">
-                <Lock className="w-3 h-3 text-[#71717A] shrink-0" />
-                <span className="truncate font-mono">
-                  {getHostname(content.websiteUrl)}
-                </span>
+          <div className="flex flex-col h-full bg-[#FAFAFB]">
+            {/* Realistic Mobile Safari Top Address Chrome */}
+            <div className="px-3.5 pt-1.5 pb-2.5 bg-white border-b border-[#EFEFF2]">
+              <div className="flex items-center justify-center gap-1.5 h-7.5 rounded-xl bg-[#F4F4F6] px-3 text-[10.5px] text-[#3F3F46] truncate">
+                <Lock className="w-2.5 h-2.5 text-emerald-600 shrink-0" />
+                <span className="truncate font-mono font-medium">{host}</span>
               </div>
             </div>
-            <div className="flex-1 px-4 py-5 flex flex-col justify-between">
+            <div className="flex-1 px-4 py-4 flex flex-col justify-between">
               <div className="space-y-3.5">
-                {content.brandLogoDataUrl ? (
-                  <img
-                    src={content.brandLogoDataUrl}
-                    alt="Brand logo"
-                    className="w-11 h-11 rounded-2xl object-contain bg-white p-1 border border-[#E5E7EB]"
-                  />
-                ) : (
-                  <div className="w-10 h-10 rounded-2xl bg-[#111111] text-white flex items-center justify-center text-[14px] font-semibold">
-                    {getHostname(content.websiteUrl).slice(0, 1).toUpperCase()}
+                <div className="flex items-center gap-3">
+                  {content.brandLogoDataUrl ? (
+                    <img
+                      src={content.brandLogoDataUrl}
+                      alt="Brand logo"
+                      className="w-11 h-11 rounded-2xl object-contain bg-white p-1 border border-[#E5E7EB] shrink-0"
+                    />
+                  ) : (
+                    <div className="w-11 h-11 rounded-2xl bg-[#111113] text-white flex items-center justify-center text-[15px] font-bold shadow-xs shrink-0">
+                      {host.slice(0, 1).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <h3 className="text-[14.5px] font-bold leading-tight tracking-[-0.02em] text-[#111113] truncate">
+                      {content.websiteTitle && content.websiteTitle !== 'Northstar Studio'
+                        ? content.websiteTitle
+                        : host}
+                    </h3>
+                    <p className="mt-0.5 text-[10.5px] text-[#71717A] truncate font-mono">
+                      {cleanUrl}
+                    </p>
                   </div>
-                )}
-                <div>
-                  <h3 className="text-[16.5px] font-semibold leading-tight tracking-[-0.02em] text-[#111111]">
-                    {content.websiteTitle || 'Website Destination'}
-                  </h3>
-                  <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#71717A] break-all">
-                    {content.websiteUrl || 'https://yourdomain.com'}
-                  </p>
                 </div>
-                <div className="p-3 rounded-2xl bg-[#F8F8FA] border border-[#F0F0F3] space-y-2">
-                  <div className="h-2 w-3/4 rounded-full bg-[#E4E4E7]" />
-                  <div className="h-2 w-full rounded-full bg-[#EFEFF2]" />
-                  <div className="h-2 w-2/3 rounded-full bg-[#EFEFF2]" />
+
+                {/* Clean Skeleton Page Preview */}
+                <div className="p-3.5 rounded-2xl bg-white border border-[#EBEBEF] shadow-[0_2px_10px_rgba(0,0,0,0.03)] space-y-2.5">
+                  <div className="h-20 rounded-xl bg-gradient-to-br from-zinc-100 to-zinc-200/70 flex items-center justify-center">
+                    <Globe className="w-6 h-6 text-zinc-400" strokeWidth={1.6} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <div className="h-2.5 w-3/4 rounded-full bg-[#E4E4E7]" />
+                    <div className="h-2 w-full rounded-full bg-[#F1F1F4]" />
+                    <div className="h-2 w-2/3 rounded-full bg-[#F1F1F4]" />
+                  </div>
                 </div>
               </div>
+
               <div className="pt-3">
-                <div className="w-full h-10 rounded-full bg-[#18181B] text-white text-[12.5px] font-medium flex items-center justify-center gap-1.5">
+                <a
+                  href={cleanUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full h-10 rounded-full bg-[#111113] hover:opacity-90 text-white text-[12px] font-semibold flex items-center justify-center gap-1.5 transition-opacity"
+                >
                   Open Website
                   <ArrowUpRight className="w-3.5 h-3.5" />
-                </div>
+                </a>
               </div>
             </div>
           </div>
         );
+      }
 
       case 'wifi':
         return (
-          <div className="flex flex-col justify-between h-full px-4 py-5 text-center">
-            <div className="space-y-3.5 pt-1">
-              <div className="mx-auto w-12 h-12 rounded-2xl bg-[#EFF6FF] text-[#1D4ED8] flex items-center justify-center">
-                <Wifi className="w-6 h-6" strokeWidth={1.75} />
+          <div className="flex flex-col justify-between h-full px-4 py-4 text-center bg-[#FAFAFB]">
+            <div className="space-y-3 pt-1">
+              <div className="mx-auto w-12 h-12 rounded-2xl bg-[#111113] text-white flex items-center justify-center shadow-xs">
+                <Wifi className="w-6 h-6" strokeWidth={1.8} />
               </div>
               <div>
-                <h3 className="text-[16.5px] font-semibold tracking-[-0.02em] text-[#111111]">
-                  Join Wi-Fi Network
+                <h3 className="text-[15.5px] font-bold tracking-[-0.02em] text-[#111113]">
+                  Join Wi-Fi Network?
                 </h3>
-                <p className="mt-0.5 text-[11.5px] text-[#71717A]">
-                  Instant connection via camera scan
+                <p className="mt-0.5 text-[11px] text-[#71717A]">
+                  Scanned with phone camera
                 </p>
               </div>
-              <div className="text-left space-y-1.5 pt-1">
-                <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#F5F5F7]">
+              <div className="text-left rounded-2xl bg-white border border-[#EBEBEF] divide-y divide-[#F4F4F5] overflow-hidden shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
+                <div className="flex items-center justify-between px-3 py-2.5">
                   <span className="text-[11px] text-[#71717A]">Network</span>
-                  <span className="text-[12px] font-semibold text-[#111111] truncate max-w-[135px]">
+                  <span className="text-[11.5px] font-semibold text-[#111113] truncate max-w-[135px]">
                     {content.wifiSsid || 'Guest-WiFi'}
                   </span>
                 </div>
-                <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#F5F5F7]">
+                <div className="flex items-center justify-between px-3 py-2.5">
                   <span className="text-[11px] text-[#71717A]">Security</span>
-                  <span className="text-[11.5px] font-mono text-[#111111]">
-                    {content.wifiEncryption === 'nopass'
+                  <span className="text-[11px] font-mono font-medium text-[#111113]">
+                    {content.wifiEncryption === 'nopass' || !content.wifiPassword.trim()
                       ? 'Open'
                       : content.wifiEncryption === 'WPA'
                         ? 'WPA / WPA2'
                         : 'WEP'}
                   </span>
                 </div>
-                {content.wifiEncryption !== 'nopass' && (
-                  <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#F5F5F7]">
-                    <span className="text-[11px] text-[#71717A]">Password</span>
-                    <span className="text-[11.5px] font-mono text-[#111111]">
-                      {'•'.repeat(Math.min(12, Math.max(6, content.wifiPassword.length)))}
-                    </span>
+                {content.wifiEncryption !== 'nopass' && content.wifiPassword.trim() && (
+                  <div className="flex items-center justify-between px-3 py-2.5 gap-2">
+                    <span className="text-[11px] text-[#71717A] shrink-0">Password</span>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="text-[11px] font-mono font-medium text-[#111113] truncate">
+                        {showWifiPass
+                          ? content.wifiPassword
+                          : '•'.repeat(Math.min(12, Math.max(6, content.wifiPassword.length)))}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShowWifiPass((v) => !v)}
+                        aria-label={showWifiPass ? 'Hide password' : 'Show password'}
+                        className="text-zinc-400 hover:text-zinc-800 cursor-pointer shrink-0"
+                      >
+                        {showWifiPass ? (
+                          <EyeOff className="w-3.5 h-3.5" />
+                        ) : (
+                          <Eye className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
@@ -166,11 +208,15 @@ export function PhonePreview({
             <button
               type="button"
               onClick={() => setWifiJoined((v) => !v)}
-              className="w-full h-10 rounded-full bg-[#18181B] text-white text-[12.5px] font-medium flex items-center justify-center gap-1.5 hover:opacity-90 active:scale-[0.98] transition-all cursor-pointer"
+              className={`w-full h-10 rounded-full text-[12px] font-semibold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all cursor-pointer ${
+                wifiJoined
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-[#111113] text-white hover:opacity-90'
+              }`}
             >
               {wifiJoined ? (
                 <>
-                  <Check className="w-4 h-4 text-[#4ADE80]" /> Connected
+                  <Check className="w-4 h-4" /> Connected to {content.wifiSsid || 'Wi-Fi'}
                 </>
               ) : (
                 'Join Network'
@@ -179,27 +225,36 @@ export function PhonePreview({
           </div>
         );
 
-      case 'whatsapp':
+      case 'whatsapp': {
+        const cleanLocalPhone = (content.whatsappPhone || '').replace(/^0+/, '');
+        const displayPhone = `${content.whatsappCountryCode} ${cleanLocalPhone || '415 555 0194'}`;
+        const waDigits = `${content.whatsappCountryCode.replace(/[^\d]/g, '')}${cleanLocalPhone.replace(/[^\d]/g, '')}`;
+        const waHref = `https://wa.me/${waDigits || '14155550199'}${
+          content.whatsappMessage.trim()
+            ? `?text=${encodeURIComponent(content.whatsappMessage.trim())}`
+            : ''
+        }`;
         return (
           <div className="flex flex-col h-full wa-doodle-chat">
             <div className="px-3.5 py-2.5 bg-white/95 backdrop-blur-xs border-b border-[#E5E0D8] flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-full bg-[#25D366] text-white flex items-center justify-center shrink-0 shadow-xs">
                 <WhatsAppIcon className="w-4.5 h-4.5" />
               </div>
-              <div className="min-w-0">
-                <div className="text-[12px] font-semibold text-[#111111] truncate">
-                  {content.whatsappCountryCode} {content.whatsappPhone || '415 555 0194'}
+              <div className="min-w-0 flex-1">
+                <div className="text-[12px] font-semibold text-[#111113] truncate">
+                  {displayPhone}
                 </div>
-                <div className="text-[10px] font-medium text-[#16A34A]">
-                  WhatsApp Direct
+                <div className="flex items-center gap-1 text-[10px] font-medium text-[#16A34A]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#25D366]" />
+                  <span>WhatsApp Direct</span>
                 </div>
               </div>
             </div>
             <div className="flex-1 p-3.5 flex flex-col justify-end space-y-2.5">
-              <div className="self-start max-w-[85%] rounded-2xl rounded-tl-sm bg-white px-3 py-2 text-[11.5px] text-[#1F2937] shadow-[0_1px_2px_rgba(0,0,0,0.08)]">
+              <div className="self-start max-w-[85%] rounded-2xl rounded-tl-sm bg-white px-3 py-2 text-[11.5px] leading-snug text-[#1F2937] shadow-[0_1px_2px_rgba(0,0,0,0.08)]">
                 Welcome! Tap below to open this chat in WhatsApp.
               </div>
-              <div className="self-end max-w-[88%] rounded-2xl rounded-tr-sm bg-[#D9FDD3] px-3 py-2 text-[11.5px] leading-relaxed text-[#111B21] shadow-[0_1px_2px_rgba(0,0,0,0.08)]">
+              <div className="self-end max-w-[88%] rounded-2xl rounded-tr-sm bg-[#D9FDD3] px-3 py-2 text-[11.5px] leading-relaxed text-[#111B21] shadow-[0_1px_2px_rgba(0,0,0,0.08)] break-words">
                 {content.whatsappMessage || 'Hi! I scanned your QR code.'}
                 <div className="mt-1 flex items-center justify-end gap-1 text-[9px] text-[#54656F] font-mono">
                   <span>9:41 AM</span>
@@ -229,16 +284,22 @@ export function PhonePreview({
                 </div>
               </div>
             </div>
-            <div className="p-3 bg-white/95 backdrop-blur-xs border-t border-[#E5E0D8]">
-              <div className="w-full h-10 pl-4 pr-1 rounded-full bg-[#111111] text-white text-[12px] font-medium flex items-center justify-between">
+            <div className="p-2.5 bg-white/95 backdrop-blur-xs border-t border-[#E5E0D8]">
+              <a
+                href={waHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full h-10 pl-4 pr-1 rounded-full bg-[#111113] hover:opacity-92 text-white text-[12px] font-semibold flex items-center justify-between transition-opacity"
+              >
                 <span>Open in WhatsApp</span>
                 <span className="w-8 h-8 rounded-full bg-[#25D366] text-white flex items-center justify-center shrink-0">
                   <WhatsAppIcon className="w-4 h-4" />
                 </span>
-              </div>
+              </a>
             </div>
           </div>
         );
+      }
 
       case 'vcard': {
         const initials = getMonogramInitials(content.vcardFullName || 'AM');
@@ -1157,16 +1218,26 @@ export function PhonePreview({
   };
 
   return (
-    <div className="mx-auto w-full max-w-[266px] rounded-[38px] bg-[#18181B] p-[8px] shadow-[0_20px_50px_rgba(0,0,0,0.15)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.55)] ring-1 ring-black/10 dark:ring-white/10">
-      <div className="w-full h-[452px] rounded-[31px] bg-white overflow-hidden flex flex-col relative">
-        {/* Clean iOS status bar */}
-        <div className="h-8 px-5 flex items-center justify-between text-[10.5px] font-semibold text-[#111111] shrink-0 select-none">
-          <span className="tabular-nums">9:41</span>
-          <div className="w-14 h-3.5 rounded-full bg-[#111111]" />
-          <div className="flex items-center gap-1">
-            <span className="inline-block w-3 h-2 border border-[#111111] rounded-[2px] relative">
-              <span className="absolute inset-[1px] bg-[#111111] rounded-[0.5px]" />
-            </span>
+    <div className="mx-auto w-full max-w-[264px] rounded-[42px] bg-[#141417] p-[8px] shadow-[0_22px_54px_rgba(0,0,0,0.18)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.7)] ring-1 ring-black/15 dark:ring-white/15">
+      <div className="w-full h-[440px] rounded-[34px] bg-white overflow-hidden flex flex-col relative">
+        {/* Authentic iOS status bar with Dynamic Island, Signal, Wi-Fi & Battery */}
+        <div className="h-9 px-5 pt-1 flex items-center justify-between text-[10.5px] font-semibold text-[#111113] shrink-0 select-none bg-white">
+          <span className="tabular-nums tracking-tight">9:41</span>
+          <div className="w-[62px] h-[16px] rounded-full bg-[#111113]" />
+          <div className="flex items-center gap-1 text-[#111113]" aria-hidden="true">
+            {/* Signal Bars */}
+            <svg viewBox="0 0 14 10" className="w-3 h-2.5 fill-current">
+              <rect x="0.5" y="6.5" width="2" height="3" rx="0.6" />
+              <rect x="4" y="4.5" width="2" height="5" rx="0.6" />
+              <rect x="7.5" y="2.5" width="2" height="7" rx="0.6" />
+              <rect x="11" y="0.5" width="2" height="9" rx="0.6" />
+            </svg>
+            {/* Battery with terminal cap */}
+            <svg viewBox="0 0 20 10" className="w-4.5 h-2.5">
+              <rect x="0.75" y="1" width="16" height="8" rx="2.2" fill="none" stroke="currentColor" strokeWidth="1.2" />
+              <rect x="2.2" y="2.4" width="12.5" height="5.2" rx="1" fill="currentColor" />
+              <rect x="17.5" y="3.2" width="1.6" height="3.6" rx="0.7" fill="currentColor" opacity="0.65" />
+            </svg>
           </div>
         </div>
 
@@ -1176,8 +1247,8 @@ export function PhonePreview({
         </div>
 
         {/* Home indicator */}
-        <div className="h-4 flex items-center justify-center shrink-0">
-          <div className="w-20 h-1 rounded-full bg-[#111111]/15" />
+        <div className="h-4 flex items-center justify-center shrink-0 bg-white">
+          <div className="w-22 h-1 rounded-full bg-[#111113]/20" />
         </div>
       </div>
     </div>

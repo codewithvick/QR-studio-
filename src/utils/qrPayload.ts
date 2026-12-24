@@ -65,7 +65,9 @@ export function buildStaticPayload(type: QRTypeId, content: QRContentData): stri
     }
 
     case 'whatsapp': {
-      const digits = `${content.whatsappCountryCode}${content.whatsappPhone}`.replace(/[^\d]/g, '');
+      const countryDigits = content.whatsappCountryCode.replace(/[^\d]/g, '');
+      const localDigits = content.whatsappPhone.replace(/[^\d]/g, '').replace(/^0+/, '');
+      const digits = `${countryDigits}${localDigits}`;
       const text = content.whatsappMessage.trim()
         ? `?text=${encodeURIComponent(content.whatsappMessage.trim())}`
         : '';

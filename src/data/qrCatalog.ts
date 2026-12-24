@@ -542,6 +542,32 @@ export function getPresetLogoDataUrl(
           <stop offset="100%" stop-color="#8B5CF6"/>
         </linearGradient>`
       );
+    case 'x':
+      return buildPresetLogoSvg(
+        `<g transform="translate(26, 26) scale(1.85)" fill="#FFFFFF">
+          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.45-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77Z"/>
+        </g>`,
+        '#0F0F12',
+        shape
+      );
+    case 'youtube':
+      return buildPresetLogoSvg(
+        `<g transform="translate(22, 22) scale(2.16)" fill="#FFFFFF">
+          <path d="M21.58 7.19a2.75 2.75 0 0 0-1.94-1.95C17.92 4.78 12 4.78 12 4.78s-5.92 0-7.64.46a2.75 2.75 0 0 0-1.94 1.95C2 8.92 2 12 2 12s0 3.08.42 4.81a2.75 2.75 0 0 0 1.94 1.95c1.72.46 7.64.46 7.64.46s5.92 0 7.64-.46a2.75 2.75 0 0 0 1.94-1.95C22 15.08 22 12 22 12s0-3.08-.42-4.81ZM10 15.15V8.85L15.45 12 10 15.15Z"/>
+        </g>`,
+        '#FF0000',
+        shape
+      );
+    case 'tiktok':
+      return buildPresetLogoSvg(
+        `<g transform="translate(24, 24) scale(2)">
+          <path d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 0 1-2.59 2.5c-1.42 0-2.6-1.16-2.6-2.6 0-1.72 1.66-3.01 3.37-2.48V9.66c-3.45-.46-6.47 2.22-6.47 5.64 0 3.33 2.76 5.7 5.69 5.7 3.14 0 5.69-2.55 5.69-5.7V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3s-1.88.09-3.24-1.48Z" fill="#25F4EE" transform="translate(-0.7,-0.5)"/>
+          <path d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 0 1-2.59 2.5c-1.42 0-2.6-1.16-2.6-2.6 0-1.72 1.66-3.01 3.37-2.48V9.66c-3.45-.46-6.47 2.22-6.47 5.64 0 3.33 2.76 5.7 5.69 5.7 3.14 0 5.69-2.55 5.69-5.7V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3s-1.88.09-3.24-1.48Z" fill="#FE2C55" transform="translate(0.7,0.5)"/>
+          <path d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 0 1-2.59 2.5c-1.42 0-2.6-1.16-2.6-2.6 0-1.72 1.66-3.01 3.37-2.48V9.66c-3.45-.46-6.47 2.22-6.47 5.64 0 3.33 2.76 5.7 5.69 5.7 3.14 0 5.69-2.55 5.69-5.7V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3s-1.88.09-3.24-1.48Z" fill="#FFFFFF"/>
+        </g>`,
+        '#0F0F12',
+        shape
+      );
     case 'facebook':
       return buildPresetLogoSvg(
         `<g transform="translate(23, 23) scale(2.1)" fill="#FFFFFF">
@@ -550,12 +576,57 @@ export function getPresetLogoDataUrl(
         '#1877F2',
         shape
       );
+    case 'linkedin':
+      return buildPresetLogoSvg(
+        `<g transform="translate(24, 24) scale(2)" fill="#FFFFFF">
+          <path d="M6.94 8.5H3.56V19.5H6.94V8.5ZM5.25 3.5a1.96 1.96 0 1 0 0 3.92 1.96 1.96 0 0 0 0-3.92ZM20.44 13.02c0-3.1-1.65-4.78-4.32-4.78-1.99 0-2.88 1.09-3.38 1.86V8.5H9.36c.04.95 0 11 0 11h3.38v-6.14c0-.33.02-.66.12-.89.26-.66.86-1.34 1.86-1.34 1.31 0 1.84 1 1.84 2.47V19.5h3.38v-6.48Z"/>
+        </g>`,
+        '#0A66C2',
+        shape
+      );
+    case 'github':
+      return buildPresetLogoSvg(
+        `<g transform="translate(23, 23) scale(2.08)" fill="#FFFFFF">
+          <path d="M12 2C6.48 2 2 6.58 2 12.23c0 4.52 2.87 8.35 6.84 9.7.5.09.68-.22.68-.49 0-.24-.01-.88-.01-1.72-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.63.07-.63 1 .07 1.53 1.05 1.53 1.05.89 1.56 2.34 1.11 2.91.85.09-.66.35-1.11.63-1.37-2.22-.26-4.56-1.14-4.56-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.35 9.35 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.93-2.34 4.8-4.57 5.05.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.59.69.49A10.22 10.22 0 0 0 22 12.23C22 6.58 17.52 2 12 2Z"/>
+        </g>`,
+        '#181717',
+        shape
+      );
+    case 'telegram':
+      return buildPresetLogoSvg(
+        `<g transform="translate(22, 23) scale(2.1)" fill="#FFFFFF">
+          <path d="M20.665 3.717 2.935 10.554c-1.21.486-1.203 1.161-.222 1.462l4.552 1.42 10.532-6.645c.498-.303.953-.14.579.192l-8.533 7.701h-.002l.002.001-.314 4.692c.46 0 .663-.211.921-.46l2.211-2.15 4.599 3.397c.848.467 1.457.227 1.668-.785l3.019-14.228c.309-1.239-.473-1.8-1.282-1.434Z"/>
+        </g>`,
+        '#26A5E4',
+        shape
+      );
+    case 'spotify':
+      return buildPresetLogoSvg(
+        `<g transform="translate(23, 23) scale(2.08)" fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round">
+          <path d="M5.5 9.2c4.2-1.2 9.2-.9 13 1.1"/>
+          <path d="M6.8 13.1c3.4-.9 7.4-.6 10.4 1"/>
+          <path d="M8.1 16.8c2.6-.6 5.6-.4 7.8.8"/>
+        </g>`,
+        '#1DB954',
+        shape
+      );
+    case 'google':
+      return buildPresetLogoSvg(
+        `<g transform="translate(23, 23) scale(2.08)">
+          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09Z"/>
+          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23Z"/>
+          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62Z"/>
+          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53Z"/>
+        </g>`,
+        '#F8FAFC',
+        shape
+      );
     case 'wifi':
       return buildPresetLogoSvg(
         `<g transform="translate(26, 26)" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
           <path d="M6 16.5a22 22 0 0 1 32 0"/><path d="M11.5 22.5a14.5 14.5 0 0 1 21 0"/><path d="M17 28.5a7 7 0 0 1 10 0"/><circle cx="22" cy="34" r="1.8" fill="#FFFFFF"/>
         </g>`,
-        accentColor,
+        '#0284C7',
         shape
       );
     case 'link':
@@ -571,7 +642,7 @@ export function getPresetLogoDataUrl(
         `<g transform="translate(26, 26)" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="22" cy="22" r="15"/><path d="M7 22h30"/><path d="M22 7a22 22 0 0 1 6 15 22 22 0 0 1-6 15 22 22 0 0 1-6-15 22 22 0 0 1 6-15Z"/>
         </g>`,
-        accentColor,
+        '#0EA5E9',
         shape
       );
     case 'menu':
@@ -579,7 +650,7 @@ export function getPresetLogoDataUrl(
         `<g transform="translate(26, 26)" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 8v12a4 4 0 0 0 8 0V8"/><path d="M16 8v28"/><path d="M30 8v28"/><path d="M30 8a6 6 0 0 1 6 6v8h-6"/>
         </g>`,
-        accentColor,
+        '#EA580C',
         shape
       );
     case 'star':
@@ -587,7 +658,7 @@ export function getPresetLogoDataUrl(
         `<g transform="translate(26, 26)">
           <polygon points="22 6 26.8 15.8 37.6 17.4 29.8 25 31.6 35.8 22 30.7 12.4 35.8 14.2 25 6.4 17.4 17.2 15.8 22 6" fill="#FFFFFF"/>
         </g>`,
-        accentColor,
+        '#F59E0B',
         shape
       );
     case 'phone':
@@ -595,7 +666,7 @@ export function getPresetLogoDataUrl(
         `<g transform="translate(25, 25) scale(1.9)" fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
           <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92Z"/>
         </g>`,
-        accentColor,
+        '#16A34A',
         shape
       );
     case 'mail':
@@ -603,7 +674,7 @@ export function getPresetLogoDataUrl(
         `<g transform="translate(25, 25) scale(1.9)" fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
           <rect x="2" y="4" width="20" height="16" rx="2.5"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
         </g>`,
-        accentColor,
+        '#2563EB',
         shape
       );
     case 'location':
@@ -611,7 +682,7 @@ export function getPresetLogoDataUrl(
         `<g transform="translate(25, 25) scale(1.9)" fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
           <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
         </g>`,
-        accentColor,
+        '#E11D48',
         shape
       );
     default:
@@ -623,15 +694,19 @@ export const PRESET_LOGOS: { id: PresetLogoId; label: string }[] = [
   { id: 'none', label: 'None' },
   { id: 'whatsapp', label: 'WhatsApp' },
   { id: 'instagram', label: 'Instagram' },
+  { id: 'x', label: 'X' },
+  { id: 'youtube', label: 'YouTube' },
+  { id: 'tiktok', label: 'TikTok' },
   { id: 'facebook', label: 'Facebook' },
+  { id: 'linkedin', label: 'LinkedIn' },
+  { id: 'github', label: 'GitHub' },
+  { id: 'telegram', label: 'Telegram' },
+  { id: 'spotify', label: 'Spotify' },
+  { id: 'google', label: 'Google' },
   { id: 'wifi', label: 'WiFi' },
   { id: 'link', label: 'Link' },
-  { id: 'globe', label: 'Globe' },
-  { id: 'menu', label: 'Menu' },
-  { id: 'star', label: 'Star' },
-  { id: 'phone', label: 'Phone' },
   { id: 'mail', label: 'Email' },
-  { id: 'location', label: 'Location' },
+  { id: 'star', label: 'Star' },
 ];
 
 export const SEEDED_QR_ITEMS: SavedQRItem[] = [

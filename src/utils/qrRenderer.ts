@@ -57,11 +57,12 @@ export function buildQRCodeStylingOptions(
   const eyeColor = design.customEyeColor ? design.eyeColor : design.fgColor;
 
   const cornersDotType =
-    design.eyeStyle === 'dot'
+    design.eyeDotStyle ||
+    (design.eyeStyle === 'dot'
       ? 'dot'
       : design.eyeStyle === 'extra-rounded'
         ? 'dot'
-        : 'square';
+        : 'square');
 
   const logoSize = Math.min(0.4, Math.max(0.22, design.logoSize || 0.34));
 
@@ -133,7 +134,8 @@ export async function generateCompositeSvg(
     .replace(/<svg\b/, `<svg viewBox="0 0 ${qrSize} ${qrSize}"`)
     .trim();
 
-  const label = escapeXml((design.frameLabel || 'SCAN ME').trim().toUpperCase().slice(0, 26));
+  const rawLabel = (design.frameLabel || 'SCAN ME').trim().slice(0, 26);
+  const label = escapeXml(rawLabel.toUpperCase());
   const frameColor = design.frameColor || '#111111';
   const labelTextColor = getReadableTextColor(frameColor);
   const bg = design.bgColor || '#FFFFFF';
@@ -196,6 +198,145 @@ export async function generateCompositeSvg(
   <g transform="translate(${qrX}, ${qrY})">${nestedSvg}</g>
   <line x1="88" y1="${qrY + qrSize + 24}" x2="${width - 88}" y2="${qrY + qrSize + 24}" stroke="${frameColor}" stroke-width="2" stroke-opacity="0.16"/>
   <text x="${width / 2}" y="${qrY + qrSize + 96}" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="36" font-weight="700" letter-spacing="3" fill="${frameColor}">${label}</text>
+</svg>`;
+    return { svgText, width, height };
+  }
+
+  if (design.frameStyle === 'polaroid') {
+    const width = 760;
+    const height = 930;
+    const qrX = (width - qrSize) / 2;
+    const qrY = 52;
+    const upper = rawLabel.toUpperCase();
+    let formattedScript = rawLabel;
+    if (upper === 'SCAN ME') formattedScript = 'Scan me!';
+    else if (upper === 'VISIT SITE') formattedScript = 'Visit site!';
+    else if (upper === 'JOIN WIFI' || upper === 'JOIN WI-FI') formattedScript = 'Join WiFi!';
+    else if (upper === 'CHAT WITH US') formattedScript = 'Chat with us!';
+    else if (upper === 'EMAIL US') formattedScript = 'Email us!';
+    else if (upper === 'CALL US') formattedScript = 'Call us!';
+    else if (upper === 'TEXT US') formattedScript = 'Text us!';
+    else if (rawLabel === upper && /[A-Z]/.test(rawLabel)) {
+      const lower = rawLabel.toLowerCase().replace(/\bwifi\b/g, 'WiFi').replace(/\bqr\b/g, 'QR');
+      formattedScript = lower.charAt(0).toUpperCase() + lower.slice(1);
+    }
+    const scriptText = escapeXml(formattedScript);
+    const scriptFontSize =
+      formattedScript.length <= 9
+        ? 112
+        : formattedScript.length <= 13
+          ? 96
+          : formattedScript.length <= 17
+            ? 80
+            : 66;
+    const arrowBaseY = qrY + qrSize;
+    const svgText = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+  <rect x="0" y="0" width="${width}" height="${height}" rx="42" fill="${bg}"/>
+  <g transform="translate(${qrX}, ${qrY})">${nestedSvg}</g>
+  <path d="M150 ${arrowBaseY + 168} C 96 ${arrowBaseY + 118}, 104 ${arrowBaseY + 54}, 162 ${arrowBaseY + 14}" fill="none" stroke="${frameColor}" stroke-width="8.5" stroke-linecap="round"/>
+  <path d="M126 ${arrowBaseY + 24} L 164 ${arrowBaseY + 12} L 156 ${arrowBaseY + 50}" fill="none" stroke="${frameColor}" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="434" y="${arrowBaseY + 156}" text-anchor="middle" transform="rotate(-11 434 ${arrowBaseY + 156})" font-family="'Sacramento', 'Bradley Hand', 'Segoe Script', cursive" font-size="${scriptFontSize}" font-weight="400" fill="${frameColor}">${scriptText}</text>
+</svg>`;
+    return { svgText, width, height };
+  }
+
+  if (design.frameStyle === 'browser') {
+    const width = 760;
+    const height = 910;
+    const qrX = (width - qrSize) / 2;
+    const qrY = 120;
+    const svgText = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+  <rect x="0" y="0" width="${width}" height="${height}" rx="42" fill="${bg}"/>
+  <rect x="16" y="16" width="${width - 32}" height="${height - 32}" rx="34" fill="none" stroke="${frameColor}" stroke-width="10"/>
+  <line x1="16" y1="96" x2="${width - 16}" y2="96" stroke="${frameColor}" stroke-width="6"/>
+  <circle cx="72" cy="56" r="13" fill="${frameColor}"/>
+  <circle cx="114" cy="56" r="13" fill="${frameColor}" fill-opacity="0.65"/>
+  <circle cx="156" cy="56" r="13" fill="${frameColor}" fill-opacity="0.35"/>
+  <rect x="210" y="42" width="480" height="28" rx="14" fill="${frameColor}" fill-opacity="0.1"/>
+  <g transform="translate(${qrX}, ${qrY})">${nestedSvg}</g>
+  <rect x="200" y="${qrY + qrSize + 26}" width="360" height="72" rx="36" fill="${frameColor}"/>
+  <text x="${width / 2}" y="${qrY + qrSize + 73}" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="32" font-weight="700" letter-spacing="2" fill="${labelTextColor}">${label}</text>
+</svg>`;
+    return { svgText, width, height };
+  }
+
+  if (design.frameStyle === 'ticket') {
+    const width = 760;
+    const height = 910;
+    const qrX = (width - qrSize) / 2;
+    const qrY = 52;
+    const tearY = qrY + qrSize + 44;
+    const svgText = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+  <path d="M52 14 H708 A38 38 0 0 1 746 52 V${tearY - 34} A34 34 0 0 0 746 ${tearY + 34} V858 A38 38 0 0 1 708 896 H52 A38 38 0 0 1 14 858 V${tearY + 34} A34 34 0 0 0 14 ${tearY - 34} V52 A38 38 0 0 1 52 14 Z" fill="${frameColor}"/>
+  <rect x="44" y="40" width="${width - 88}" height="${qrSize + 24}" rx="28" fill="${bg}"/>
+  <g transform="translate(${qrX}, ${qrY})">${nestedSvg}</g>
+  <line x1="64" y1="${tearY}" x2="${width - 64}" y2="${tearY}" stroke="${labelTextColor}" stroke-width="5" stroke-dasharray="16 14" stroke-opacity="0.55"/>
+  <text x="${width / 2}" y="${tearY + 102}" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="40" font-weight="800" letter-spacing="3.5" fill="${labelTextColor}">${label}</text>
+</svg>`;
+    return { svgText, width, height };
+  }
+
+  if (design.frameStyle === 'clipboard') {
+    const width = 760;
+    const height = 940;
+    const qrX = (width - qrSize) / 2;
+    const qrY = 122;
+    const svgText = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+  <rect x="20" y="64" width="${width - 40}" height="${height - 84}" rx="42" fill="${bg}" stroke="${frameColor}" stroke-width="12"/>
+  <rect x="230" y="22" width="300" height="76" rx="26" fill="${frameColor}"/>
+  <circle cx="${width / 2}" cy="44" r="14" fill="${bg}"/>
+  <g transform="translate(${qrX}, ${qrY})">${nestedSvg}</g>
+  <rect x="26" y="${qrY + qrSize + 28}" width="${width - 52}" height="106" rx="28" fill="${frameColor}"/>
+  <text x="${width / 2}" y="${qrY + qrSize + 94}" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="38" font-weight="700" letter-spacing="3" fill="${labelTextColor}">${label}</text>
+</svg>`;
+    return { svgText, width, height };
+  }
+
+  if (design.frameStyle === 'envelope') {
+    const width = 760;
+    const height = 910;
+    const qrX = (width - qrSize) / 2;
+    const qrY = 48;
+    const envTop = 430;
+    const svgText = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+  <rect x="44" y="28" width="${width - 88}" height="${qrSize + 44}" rx="32" fill="${bg}" stroke="${frameColor}" stroke-width="8"/>
+  <g transform="translate(${qrX}, ${qrY})">${nestedSvg}</g>
+  <path d="M22 ${envTop + 260} L22 854 A36 36 0 0 0 58 890 H702 A36 36 0 0 0 738 854 V${envTop + 260} L380 792 Z" fill="${frameColor}"/>
+  <path d="M22 ${envTop + 260} L380 792 L738 ${envTop + 260}" fill="none" stroke="${bg}" stroke-width="10" stroke-linejoin="round"/>
+  <text x="${width / 2}" y="852" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="36" font-weight="800" letter-spacing="3" fill="${labelTextColor}">${label}</text>
+</svg>`;
+    return { svgText, width, height };
+  }
+
+  if (design.frameStyle === 'coffee') {
+    const width = 840;
+    const height = 960;
+    const qrX = 76;
+    const qrY = 174;
+    const svgText = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+  <path d="M266 116 Q246 76 274 42" fill="none" stroke="${frameColor}" stroke-width="12" stroke-linecap="round"/>
+  <path d="M396 116 Q376 76 404 42" fill="none" stroke="${frameColor}" stroke-width="12" stroke-linecap="round"/>
+  <path d="M526 116 Q506 76 534 42" fill="none" stroke="${frameColor}" stroke-width="12" stroke-linecap="round"/>
+  <path d="M726 248 H768 A56 56 0 0 1 824 304 V480 A56 56 0 0 1 768 536 H726" fill="none" stroke="${frameColor}" stroke-width="26" stroke-linecap="round"/>
+  <rect x="44" y="148" width="698" height="690" rx="52" fill="${bg}" stroke="${frameColor}" stroke-width="14"/>
+  <g transform="translate(${qrX}, ${qrY})">${nestedSvg}</g>
+  <rect x="18" y="854" width="750" height="84" rx="42" fill="${frameColor}"/>
+  <text x="393" y="908" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="36" font-weight="800" letter-spacing="3" fill="${labelTextColor}">${label}</text>
+</svg>`;
+    return { svgText, width, height };
+  }
+
+  if (design.frameStyle === 'bag') {
+    const width = 760;
+    const height = 960;
+    const qrX = (width - qrSize) / 2;
+    const qrY = 154;
+    const svgText = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+  <path d="M248 134 V96 A132 132 0 0 1 512 96 V134" fill="none" stroke="${frameColor}" stroke-width="22" stroke-linecap="round"/>
+  <rect x="24" y="122" width="${width - 48}" height="814" rx="46" fill="${frameColor}"/>
+  <rect x="46" y="142" width="${width - 92}" height="${qrSize + 24}" rx="30" fill="${bg}"/>
+  <g transform="translate(${qrX}, ${qrY})">${nestedSvg}</g>
+  <text x="${width / 2}" y="886" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="40" font-weight="800" letter-spacing="3.5" fill="${labelTextColor}">${label}</text>
 </svg>`;
     return { svgText, width, height };
   }

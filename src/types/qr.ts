@@ -32,7 +32,14 @@ export type FrameStyle =
   | 'bottom-pill'
   | 'top-badge'
   | 'minimal-border'
-  | 'scan-card';
+  | 'scan-card'
+  | 'polaroid'
+  | 'browser'
+  | 'ticket'
+  | 'clipboard'
+  | 'envelope'
+  | 'coffee'
+  | 'bag';
 
 export type DotStyle =
   | 'square'
@@ -44,13 +51,23 @@ export type DotStyle =
 
 export type EyeStyle = 'square' | 'extra-rounded' | 'dot';
 
+export type EyeDotStyle = 'dot' | 'square';
+
 export type ErrorCorrectionLevel = 'L' | 'M' | 'Q' | 'H';
 
 export type PresetLogoId =
   | 'none'
   | 'whatsapp'
   | 'instagram'
+  | 'x'
+  | 'youtube'
+  | 'tiktok'
   | 'facebook'
+  | 'linkedin'
+  | 'github'
+  | 'telegram'
+  | 'spotify'
+  | 'google'
   | 'wifi'
   | 'link'
   | 'globe'
@@ -241,6 +258,7 @@ export interface QRDesignConfig {
   frameColor: string;
   dotStyle: DotStyle;
   eyeStyle: EyeStyle;
+  eyeDotStyle?: EyeDotStyle;
   useGradient: boolean;
   fgColor: string;
   fgColorSecondary: string;
