@@ -129,7 +129,7 @@ export function CountryCodeSelect({ value, onChange }: CountryCodeSelectProps) {
       {open && (
         <div
           role="listbox"
-          className="absolute left-0 bottom-full mb-2.5 w-[264px] rounded-2xl bg-white dark:bg-[#141417] border border-zinc-200 dark:border-white/[0.1] shadow-[0_18px_48px_rgba(0,0,0,0.14)] dark:shadow-[0_20px_54px_rgba(0,0,0,0.7)] p-2 z-50 amicro-dropup-in"
+          className="absolute left-0 bottom-full mb-2.5 w-[min(264px,calc(100vw-2.5rem))] rounded-2xl bg-white dark:bg-[#141417] border border-zinc-200 dark:border-white/[0.1] shadow-[0_18px_48px_rgba(0,0,0,0.14)] dark:shadow-[0_20px_54px_rgba(0,0,0,0.7)] p-2 z-50 amicro-dropup-in"
         >
           {/* Search input */}
           <div className="relative mb-1.5">

@@ -4,6 +4,8 @@ import {
   ArrowRight,
   Ban,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   Download,
   ImagePlus,
@@ -377,8 +379,35 @@ export function SkyQRStudio({
   // Interactive step-by-step guided flow (Input -> Optional Step 2 -> Boolean Logo Question -> Logo Picker -> Generated!)
   const [stage, setStage] = useState<FlowStage>('step1');
   const stepTwoInputRef = useRef<HTMLInputElement | null>(null);
+  const tabsScrollRef = useRef<HTMLDivElement | null>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
 
   const isMultiStepType = selectedType === 'wifi' || selectedType === 'whatsapp';
+
+  const updateTabScrollArrows = () => {
+    const el = tabsScrollRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  };
+
+  useEffect(() => {
+    updateTabScrollArrows();
+    const el = tabsScrollRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(updateTabScrollArrows);
+    ro.observe(el);
+    window.addEventListener('resize', updateTabScrollArrows);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', updateTabScrollArrows);
+    };
+  }, [editorOpen]);
+
+  const scrollTabsBy = (delta: number) => {
+    tabsScrollRef.current?.scrollBy({ left: delta, behavior: 'smooth' });
+  };
 
   useEffect(() => {
     setQuickHex(design.fgColor.toUpperCase());
@@ -763,9 +792,9 @@ export function SkyQRStudio({
         {/* 1. MacBook Window Card Frame (Traffic Lights + Safari Address Bar + QR / Scan Preview Stage) */}
         <div className="w-full max-w-[436px] rounded-[24px] bg-white dark:bg-[#121215] border border-zinc-200/90 dark:border-white/[0.09] shadow-[0_20px_56px_rgba(0,0,0,0.06)] dark:shadow-[0_28px_72px_rgba(0,0,0,0.65)] overflow-hidden transition-all">
           {/* Authentic macOS Window Titlebar */}
-          <div className="h-11 px-4 border-b border-zinc-100 dark:border-white/[0.07] bg-zinc-50/75 dark:bg-white/[0.02] flex items-center justify-between gap-2.5">
+          <div className="h-11 px-3 sm:px-4 border-b border-zinc-100 dark:border-white/[0.07] bg-zinc-50/75 dark:bg-white/[0.02] flex items-center justify-between gap-2">
             {/* macOS Traffic Lights */}
-            <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">
+            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0" aria-hidden="true">
               <span className="w-2.5 h-2.5 rounded-full bg-[#FF5F56] ring-1 ring-black/10" />
               <span className="w-2.5 h-2.5 rounded-full bg-[#FFBD2E] ring-1 ring-black/10" />
               <span className="w-2.5 h-2.5 rounded-full bg-[#27C93F] ring-1 ring-black/10" />
@@ -777,25 +806,25 @@ export function SkyQRStudio({
                 <button
                   type="button"
                   onClick={() => setShowPhonePreview(false)}
-                  className={`h-6 px-2.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 transition-all cursor-pointer ${
+                  className={`h-6 px-2 sm:px-2.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap ${
                     !showPhonePreview
                       ? 'bg-white dark:bg-[#1e1e24] text-zinc-950 dark:text-white shadow-2xs'
                       : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
                   }`}
                 >
-                  <QrCode className="w-3 h-3" />
+                  <QrCode className="w-3 h-3 shrink-0" />
                   <span>QR Code</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowPhonePreview(true)}
-                  className={`h-6 px-2.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 transition-all cursor-pointer ${
+                  className={`h-6 px-2 sm:px-2.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap ${
                     showPhonePreview
                       ? 'bg-white dark:bg-[#1e1e24] text-zinc-950 dark:text-white shadow-2xs'
                       : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
                   }`}
                 >
-                  <Smartphone className="w-3 h-3" />
+                  <Smartphone className="w-3 h-3 shrink-0" />
                   <span>Preview</span>
                 </button>
               </div>
@@ -825,7 +854,7 @@ export function SkyQRStudio({
           </div>
 
           {/* Centerpiece Preview Canvas */}
-          <div className="px-6 py-7 sm:px-8 sm:py-8 flex flex-col items-center justify-center min-h-[272px] sm:min-h-[296px] bg-[radial-gradient(circle_at_50%_0%,rgba(0,0,0,0.015),transparent_70%)] dark:bg-[radial-gradient(circle_at_50%_0%,rgba(255,255,255,0.025),transparent_70%)]">
+          <div className="px-3.5 py-6 sm:px-8 sm:py-8 flex flex-col items-center justify-center min-h-[256px] sm:min-h-[296px] bg-[radial-gradient(circle_at_50%_0%,rgba(0,0,0,0.015),transparent_70%)] dark:bg-[radial-gradient(circle_at_50%_0%,rgba(255,255,255,0.025),transparent_70%)] overflow-x-hidden">
             {showPhonePreview && hasGenerated && generatedPayload ? (
               <div className="w-full flex flex-col items-center gap-2.5 amicro-modal-in">
                 <PhonePreview type={selectedType} content={content} slug={slug} />
@@ -838,12 +867,12 @@ export function SkyQRStudio({
                 key={generatedPayload}
                 className="amicro-modal-in w-full flex flex-col items-center justify-center gap-3"
               >
-                <div className="flex items-center justify-center max-w-full">
+                <div className="flex items-center justify-center max-w-full scale-[0.9] min-[375px]:scale-100 origin-center transition-transform">
                   <LiveQRCode data={generatedPayload} design={design} size={212} />
                 </div>
                 <div className="inline-flex items-center gap-1.5 max-w-full px-3 py-1 rounded-full bg-zinc-100/90 dark:bg-white/[0.06] text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
                   <Lock className="w-2.5 h-2.5 shrink-0 opacity-70" />
-                  <span className="truncate max-w-[260px]">{addressSummary}</span>
+                  <span className="truncate max-w-[220px] sm:max-w-[260px]">{addressSummary}</span>
                 </div>
               </div>
             ) : (
@@ -885,37 +914,87 @@ export function SkyQRStudio({
           </div>
         </div>
 
-        {/* 2. Sleek Segmented QR Type Switcher */}
-        <div className="w-full sm:w-auto grid grid-cols-3 sm:flex items-center justify-center gap-1 p-1 rounded-2xl sm:rounded-full bg-white dark:bg-[#121215] border border-zinc-200/90 dark:border-white/[0.08] shadow-[0_2px_12px_rgba(0,0,0,0.03)] dark:shadow-none">
-          {SIMPLE_TYPES.map((t) => {
-            const active = selectedType === t.id;
-            return (
+        {/* 2. Single-Row Horizontally Scrollable QR Type Tabs with Auto-Hiding End Arrows */}
+        <div className="relative w-full max-w-[436px] flex items-center justify-center">
+          <div className="relative max-w-full rounded-full bg-white dark:bg-[#121215] border border-zinc-200/90 dark:border-white/[0.08] shadow-[0_2px_12px_rgba(0,0,0,0.03)] dark:shadow-none overflow-hidden">
+            {/* Left Scroll Arrow + Edge Fade (Disappears cleanly at start) */}
+            <div
+              className={`absolute left-0 inset-y-0 z-10 flex items-center pl-1 pr-4 bg-gradient-to-r from-white via-white/95 to-transparent dark:from-[#121215] dark:via-[#121215]/95 transition-opacity duration-200 ${
+                canScrollLeft
+                  ? 'opacity-100 pointer-events-auto'
+                  : 'opacity-0 pointer-events-none'
+              }`}
+            >
               <button
-                key={t.id}
                 type="button"
-                onClick={() => {
-                  onSelectType(t.id);
-                  setShowPhonePreview(false);
-                }}
-                className={`h-8.5 sm:h-8 px-3 sm:px-3.5 rounded-xl sm:rounded-full text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
-                  active
-                    ? 'bg-[#111113] dark:bg-white text-white dark:text-[#09090B] shadow-2xs'
-                    : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/[0.06] hover:text-zinc-900 dark:hover:text-white'
-                }`}
+                tabIndex={canScrollLeft ? 0 : -1}
+                onClick={() => scrollTabsBy(-150)}
+                aria-label="Scroll QR types left"
+                className="w-7 h-7 rounded-full bg-zinc-100 dark:bg-white/[0.1] hover:bg-zinc-200 dark:hover:bg-white/[0.18] text-zinc-700 dark:text-zinc-200 flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
               >
-                {t.id === 'whatsapp' && (
-                  <WhatsAppIcon
-                    className={`w-3.5 h-3.5 shrink-0 ${
-                      active
-                        ? 'text-[#25D366]'
-                        : 'text-[#25D366]'
-                    }`}
-                  />
-                )}
-                {t.label}
+                <ChevronLeft className="w-4 h-4" strokeWidth={2.25} />
               </button>
-            );
-          })}
+            </div>
+
+            {/* Single-Row Scrollable Tab Strip */}
+            <div
+              ref={tabsScrollRef}
+              onScroll={updateTabScrollArrows}
+              role="tablist"
+              aria-label="QR Code Types"
+              className="flex flex-nowrap items-center gap-1 p-1 overflow-x-auto no-scrollbar scroll-smooth"
+            >
+              {SIMPLE_TYPES.map((t) => {
+                const active = selectedType === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={(e) => {
+                      onSelectType(t.id);
+                      setShowPhonePreview(false);
+                      e.currentTarget.scrollIntoView({
+                        behavior: 'smooth',
+                        inline: 'center',
+                        block: 'nearest',
+                      });
+                    }}
+                    className={`h-8.5 sm:h-8 px-3.5 rounded-full text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                      active
+                        ? 'bg-[#111113] dark:bg-white text-white dark:text-[#09090B] shadow-2xs'
+                        : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/[0.06] hover:text-zinc-900 dark:hover:text-white'
+                    }`}
+                  >
+                    {t.id === 'whatsapp' && (
+                      <WhatsAppIcon className="w-3.5 h-3.5 shrink-0 text-[#25D366]" />
+                    )}
+                    {t.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Right Scroll Arrow + Edge Fade (Disappears cleanly at end) */}
+            <div
+              className={`absolute right-0 inset-y-0 z-10 flex items-center pr-1 pl-4 bg-gradient-to-l from-white via-white/95 to-transparent dark:from-[#121215] dark:via-[#121215]/95 transition-opacity duration-200 ${
+                canScrollRight
+                  ? 'opacity-100 pointer-events-auto'
+                  : 'opacity-0 pointer-events-none'
+              }`}
+            >
+              <button
+                type="button"
+                tabIndex={canScrollRight ? 0 : -1}
+                onClick={() => scrollTabsBy(150)}
+                aria-label="Scroll QR types right"
+                className="w-7 h-7 rounded-full bg-zinc-100 dark:bg-white/[0.1] hover:bg-zinc-200 dark:hover:bg-white/[0.18] text-zinc-700 dark:text-zinc-200 flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
+              >
+                <ChevronRight className="w-4 h-4" strokeWidth={2.25} />
+              </button>
+            </div>
+          </div>
         </div>
 
         {/* 3. Interactive Guided Stadium-Pill Command Bar */}
@@ -1125,8 +1204,8 @@ export function SkyQRStudio({
             </div>
           ) : (
             /* STAGE C: Lush Full-Capsule Input + Primary CTA / Download Row */
-            <div className="w-full flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-              <div className="w-full sm:flex-1 h-14 px-5.5 rounded-full bg-white dark:bg-[#121215] border border-zinc-200/95 dark:border-white/[0.11] shadow-[0_6px_24px_rgba(0,0,0,0.04)] dark:shadow-[0_10px_32px_rgba(0,0,0,0.45)] flex items-center gap-2.5 focus-within:border-zinc-900 dark:focus-within:border-white/40 transition-all min-w-0 shrink-0">
+            <div className="w-full flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
+              <div className="w-full sm:flex-1 h-13 sm:h-14 px-4 sm:px-5.5 rounded-full bg-white dark:bg-[#121215] border border-zinc-200/95 dark:border-white/[0.11] shadow-[0_6px_24px_rgba(0,0,0,0.04)] dark:shadow-[0_10px_32px_rgba(0,0,0,0.45)] flex items-center gap-2 sm:gap-2.5 focus-within:border-zinc-900 dark:focus-within:border-white/40 transition-all min-w-0 shrink-0">
                 {renderInputControl()}
               </div>
 
@@ -1213,7 +1292,7 @@ export function SkyQRStudio({
         {hasGenerated && (
           <div className="flex flex-wrap items-center justify-center gap-2 pt-0.5 max-w-full amicro-modal-in">
             {/* Color Swatches + Direct Hex Code Input */}
-            <div className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-white dark:bg-[#121215] border border-zinc-200/90 dark:border-white/[0.09] shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
+            <div className="inline-flex flex-wrap items-center justify-center gap-1.5 max-w-full px-2.5 sm:px-3 py-1.5 rounded-full bg-white dark:bg-[#121215] border border-zinc-200/90 dark:border-white/[0.09] shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
               {COLOR_SWATCHES.map((swatch) => {
                 const isSelected =
                   !design.useGradient &&
@@ -1326,7 +1405,7 @@ export function SkyQRStudio({
       {editorOpen && (
         <aside
           aria-label="Customize QR Code"
-          className="fixed inset-x-0 bottom-0 max-h-[84vh] rounded-t-[28px] lg:inset-auto lg:top-20 lg:right-5 lg:bottom-20 lg:w-[348px] lg:max-h-none lg:rounded-[24px] z-50 bg-white/98 dark:bg-[#121215]/98 backdrop-blur-xl border border-b-0 lg:border-b border-zinc-200/95 dark:border-white/[0.09] shadow-[0_-16px_48px_rgba(0,0,0,0.12)] lg:shadow-[0_24px_64px_rgba(0,0,0,0.1)] dark:shadow-[0_24px_68px_rgba(0,0,0,0.75)] flex flex-col overflow-hidden amicro-modal-in"
+          className="fixed inset-x-0 bottom-0 max-h-[84dvh] rounded-t-[26px] lg:inset-auto lg:top-20 lg:right-5 lg:bottom-20 lg:w-[348px] lg:max-h-none lg:rounded-[24px] z-50 bg-white/98 dark:bg-[#121215]/98 backdrop-blur-xl border border-b-0 lg:border-b border-zinc-200/95 dark:border-white/[0.09] shadow-[0_-16px_48px_rgba(0,0,0,0.12)] lg:shadow-[0_24px_64px_rgba(0,0,0,0.1)] dark:shadow-[0_24px_68px_rgba(0,0,0,0.75)] flex flex-col overflow-hidden amicro-modal-in"
         >
           {/* Mobile Sheet Handle */}
           <div className="lg:hidden flex justify-center pt-2.5 pb-0.5 shrink-0">
@@ -1334,7 +1413,7 @@ export function SkyQRStudio({
           </div>
 
           {/* Sidebar Header */}
-          <div className="px-5 py-3.5 lg:py-4 border-b border-zinc-100 dark:border-white/[0.07] flex items-center justify-between gap-2 shrink-0">
+          <div className="px-4 sm:px-5 py-3.5 lg:py-4 border-b border-zinc-100 dark:border-white/[0.07] flex items-center justify-between gap-2 shrink-0">
             <div className="flex items-center gap-2">
               <Palette className="w-4 h-4 text-zinc-900 dark:text-white" />
               <h2 className="text-[14.5px] font-bold text-zinc-900 dark:text-white tracking-[-0.015em]">
@@ -1355,7 +1434,7 @@ export function SkyQRStudio({
           </div>
 
           {/* Sidebar Scrollable Body */}
-          <div className="flex-1 overflow-y-auto studio-scroll p-5 space-y-5">
+          <div className="flex-1 overflow-y-auto studio-scroll p-4 sm:p-5 space-y-5">
             {/* 1. Free 1-Click Style Themes */}
             <div className="space-y-2">
               <span className="text-[12px] font-semibold text-zinc-600 dark:text-zinc-400 block">

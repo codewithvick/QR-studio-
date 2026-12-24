@@ -94,9 +94,9 @@ export function MyQRCodesView({
     <div className="w-full">
       {/* Physical Folder Top Tab Row */}
       <div className="flex items-end justify-between gap-2">
-        <div className="inline-flex items-center gap-2.5 px-5 h-11 rounded-t-[20px] bg-white dark:bg-[#121215] border border-b-0 border-zinc-200 dark:border-white/[0.1] relative z-10 -mb-px">
+        <div className="inline-flex items-center gap-2 px-3.5 sm:px-5 h-10 sm:h-11 rounded-t-[18px] sm:rounded-t-[20px] bg-white dark:bg-[#121215] border border-b-0 border-zinc-200 dark:border-white/[0.1] relative z-10 -mb-px min-w-0">
           <FolderOpen className="w-4 h-4 text-zinc-900 dark:text-white shrink-0" />
-          <span className="text-[13.5px] font-bold text-zinc-900 dark:text-white whitespace-nowrap">
+          <span className="text-[13px] sm:text-[13.5px] font-bold text-zinc-900 dark:text-white whitespace-nowrap">
             My QR Folder
           </span>
           {isSignedIn && (
@@ -107,12 +107,12 @@ export function MyQRCodesView({
         </div>
 
         {/* Right top controls */}
-        <div className="flex items-center gap-2 pb-2 pr-1">
+        <div className="flex items-center gap-1.5 sm:gap-2 pb-1.5 sm:pb-2 pr-0.5 sm:pr-1 shrink-0">
           {isSignedIn && (
             <button
               type="button"
               onClick={onCreateNew}
-              className="h-9 px-3.5 rounded-full bg-[#111113] dark:bg-white hover:opacity-90 text-white dark:text-[#09090B] text-[12.5px] font-semibold inline-flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer whitespace-nowrap"
+              className="h-8.5 sm:h-9 px-3 sm:px-3.5 rounded-full bg-[#111113] dark:bg-white hover:opacity-90 text-white dark:text-[#09090B] text-[12px] sm:text-[12.5px] font-semibold inline-flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5" />
               New QR
@@ -123,7 +123,7 @@ export function MyQRCodesView({
               type="button"
               onClick={onClose}
               aria-label="Close My QR Folder"
-              className="w-9 h-9 rounded-full bg-white dark:bg-[#121215] border border-zinc-200 dark:border-white/[0.1] text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-[#1c1c21] hover:text-zinc-950 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
+              className="w-8.5 h-8.5 sm:w-9 sm:h-9 rounded-full bg-white dark:bg-[#121215] border border-zinc-200 dark:border-white/[0.1] text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-[#1c1c21] hover:text-zinc-950 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
             >
               <X className="w-4 h-4" />
             </button>
@@ -132,7 +132,7 @@ export function MyQRCodesView({
       </div>
 
       {/* Main Folder Body Surface */}
-      <div className="rounded-[26px] rounded-tl-none bg-white dark:bg-[#121215] border border-zinc-200 dark:border-white/[0.1] shadow-[0_24px_64px_rgba(0,0,0,0.12)] dark:shadow-[0_28px_72px_rgba(0,0,0,0.75)] p-5 sm:p-6 space-y-5">
+      <div className="rounded-[22px] sm:rounded-[26px] rounded-tl-none bg-white dark:bg-[#121215] border border-zinc-200 dark:border-white/[0.1] shadow-[0_24px_64px_rgba(0,0,0,0.12)] dark:shadow-[0_28px_72px_rgba(0,0,0,0.75)] p-3.5 sm:p-6 space-y-4 sm:space-y-5">
         {!isSignedIn ? (
           <div className="py-14 px-6 text-center space-y-4">
             <div className="mx-auto w-14 h-14 rounded-2xl bg-zinc-100 dark:bg-white/[0.06] border border-zinc-200 dark:border-white/[0.09] text-zinc-900 dark:text-white flex items-center justify-center">
@@ -168,7 +168,7 @@ export function MyQRCodesView({
           <>
             {/* Folder Interior Header + Search + Tabs */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-zinc-100 dark:border-white/[0.07]">
-              <div className="flex items-center gap-1 p-1 rounded-full bg-zinc-100 dark:bg-[#09090B] border border-zinc-200/70 dark:border-white/[0.07] self-start">
+              <div className="flex items-center gap-1 p-1 rounded-full bg-zinc-100 dark:bg-[#09090B] border border-zinc-200/70 dark:border-white/[0.07] self-start max-w-full overflow-x-auto no-scrollbar">
                 {(
                   [
                     { id: 'all', label: `All (${stats.total})` },

@@ -43,6 +43,7 @@ import { AuthModal } from './components/AuthModal';
 import { BrandLogo } from './components/BrandLogo';
 import { CreatorBadgeWidget } from './components/CreatorBadgeWidget';
 import { MyQRCodesView } from './components/MyQRCodesView';
+import { PromoStudioPage } from './components/PromoStudioPage';
 import { RedirectSimulatorModal } from './components/RedirectSimulatorModal';
 import { SkyQRStudio } from './components/SkyQRStudio';
 
@@ -132,14 +133,21 @@ export default function App() {
   } | null>(null);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [folderModalOpen, setFolderModalOpen] = useState(false);
-  const [isDashboardRoute, setIsDashboardRoute] = useState<boolean>(() => {
-    return window.location.pathname.replace(/\/+$/, '') === '/kilolo';
-  });
+  const parsePathRoute = (path: string): '/' | '/kilolo' | '/promo' => {
+    const clean = path.replace(/\/+$/, '');
+    if (clean === '/kilolo') return '/kilolo';
+    if (clean === '/promo') return '/promo';
+    return '/';
+  };
+  const [activeRoute, setActiveRoute] = useState<'/' | '/kilolo' | '/promo'>(() =>
+    parsePathRoute(window.location.pathname)
+  );
+  const isDashboardRoute = activeRoute === '/kilolo';
+  const isPromoRoute = activeRoute === '/promo';
   const userMenuRef = useRef<HTMLDivElement | null>(null);
 
-  const navigateToRoute = (target: '/' | '/kilolo') => {
-    const nextIsDashboard = target === '/kilolo';
-    setIsDashboardRoute(nextIsDashboard);
+  const navigateToRoute = (target: '/' | '/kilolo' | '/promo') => {
+    setActiveRoute(target);
     setFolderModalOpen(false);
     if (window.location.pathname !== target) {
       window.history.pushState({}, '', target);
@@ -149,7 +157,7 @@ export default function App() {
 
   useEffect(() => {
     const onPopState = () => {
-      setIsDashboardRoute(window.location.pathname.replace(/\/+$/, '') === '/kilolo');
+      setActiveRoute(parsePathRoute(window.location.pathname));
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -197,10 +205,12 @@ export default function App() {
       document.head.appendChild(ogUrlMeta);
     }
     ogUrlMeta.content = canonicalHref;
-    document.title = isDashboardRoute
-      ? 'My QR Codes – QR Studio'
-      : 'QR Studio – Free Instant QR Code Generator';
-  }, [isDashboardRoute]);
+    document.title = isPromoRoute
+      ? 'Launch Promo Studio – QR Studio'
+      : isDashboardRoute
+        ? 'My QR Codes – QR Studio'
+        : 'QR Studio – Free Instant QR Code Generator';
+  }, [isDashboardRoute, isPromoRoute]);
 
   // Saved QR records (local for guests, Firestore cloud-synced when signed in)
   const [localItems, setLocalItems] = useState<SavedQRItem[]>(() => loadLocalItems());
@@ -599,20 +609,20 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen flex flex-col studio-canvas text-[#111113] dark:text-white transition-colors duration-200">
+    <div className="min-h-screen w-full overflow-x-clip flex flex-col studio-canvas text-[#111113] dark:text-white transition-colors duration-200">
       {/* Floating Status Toast */}
       {statusMessage && (
         <div
           role="status"
-          className="fixed top-4 left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/95 dark:bg-[#141417]/95 border border-zinc-200 dark:border-white/[0.12] text-[12.5px] font-medium text-zinc-900 dark:text-white shadow-[0_12px_32px_rgba(0,0,0,0.08)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.6)] backdrop-blur-md amicro-dropdown-in whitespace-nowrap"
+          className="fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-[calc(100vw-2rem)] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/95 dark:bg-[#141417]/95 border border-zinc-200 dark:border-white/[0.12] text-[12px] sm:text-[12.5px] font-medium text-zinc-900 dark:text-white shadow-[0_12px_32px_rgba(0,0,0,0.08)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.6)] backdrop-blur-md amicro-dropdown-in"
         >
           <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-          <span>{statusMessage}</span>
+          <span className="truncate">{statusMessage}</span>
         </div>
       )}
 
-      {/* Clean Minimal Top Bar */}
-      <header className="w-full px-4 sm:px-7 pt-4 sm:pt-5 flex items-center justify-between gap-3 z-30">
+      {/* Clean Minimal Top Bar — fits cleanly down to 320px with zero clipping */}
+      <header className="w-full px-3 sm:px-7 pt-3.5 sm:pt-5 flex items-center justify-between gap-2 z-30">
         <button
           type="button"
           onClick={handleResetCanvas}
@@ -622,25 +632,28 @@ export default function App() {
           <BrandLogo size="sm" />
         </button>
 
-        <div className="flex items-center gap-2 shrink-0">
-          {/* Folder Button — ONLY visible when signed in (or Back button on /kilolo) */}
-          {isDashboardRoute ? (
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Folder Button — ONLY visible when signed in (or Back button on /kilolo or /promo) */}
+          {isDashboardRoute || isPromoRoute ? (
             <button
               type="button"
               onClick={() => navigateToRoute('/')}
-              className="h-9 px-3.5 rounded-full bg-white dark:bg-[#141417] border border-zinc-200 dark:border-white/[0.1] hover:bg-zinc-50 dark:hover:bg-[#1d1d22] text-zinc-800 dark:text-zinc-200 dark:hover:text-white text-[12.5px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
+              aria-label="Back to Generator"
+              title="Back to Generator"
+              className="h-8.5 sm:h-9 px-2.5 sm:px-3.5 rounded-full bg-white dark:bg-[#141417] border border-zinc-200 dark:border-white/[0.1] hover:bg-zinc-50 dark:hover:bg-[#1d1d22] text-zinc-800 dark:text-zinc-200 dark:hover:text-white text-[12px] sm:text-[12.5px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Generator</span>
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">Generator</span>
+              <span className="sm:hidden">Back</span>
             </button>
           ) : user ? (
             <button
               type="button"
               onClick={() => setFolderModalOpen(true)}
-              className="h-9 px-3.5 rounded-full bg-white dark:bg-[#141417] border border-zinc-200 dark:border-white/[0.1] hover:bg-zinc-50 dark:hover:bg-[#1d1d22] text-zinc-800 dark:text-zinc-200 dark:hover:text-white text-[12.5px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
+              className="h-8.5 sm:h-9 px-2.5 sm:px-3.5 rounded-full bg-white dark:bg-[#141417] border border-zinc-200 dark:border-white/[0.1] hover:bg-zinc-50 dark:hover:bg-[#1d1d22] text-zinc-800 dark:text-zinc-200 dark:hover:text-white text-[12px] sm:text-[12.5px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
             >
-              <Folder className="w-3.5 h-3.5 fill-zinc-200 dark:fill-white/15 text-zinc-700 dark:text-zinc-200" />
-              <span>My QRs</span>
+              <Folder className="w-3.5 h-3.5 fill-zinc-200 dark:fill-white/15 text-zinc-700 dark:text-zinc-200 shrink-0" />
+              <span className="hidden sm:inline">My QRs</span>
               <span className="font-mono text-[11px] opacity-65 tabular-nums">
                 {savedItems.length}
               </span>
@@ -652,7 +665,7 @@ export default function App() {
             type="button"
             onClick={() => setDarkMode((d) => !d)}
             aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="w-9 h-9 rounded-full bg-white dark:bg-[#141417] border border-zinc-200 dark:border-white/[0.1] hover:bg-zinc-50 dark:hover:bg-[#1d1d22] text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer shadow-2xs shrink-0"
+            className="w-8.5 h-8.5 sm:w-9 sm:h-9 rounded-full bg-white dark:bg-[#141417] border border-zinc-200 dark:border-white/[0.1] hover:bg-zinc-50 dark:hover:bg-[#1d1d22] text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer shadow-2xs shrink-0"
           >
             {darkMode ? (
               <Sun key="sun" className="w-4 h-4 amicro-icon-swap" strokeWidth={1.75} />
@@ -732,7 +745,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => openAuthModal('signin')}
-              className="h-9 px-4 rounded-full bg-[#111113] dark:bg-white hover:opacity-90 text-white dark:text-[#09090B] text-[12.5px] font-semibold transition-all cursor-pointer shadow-2xs whitespace-nowrap"
+              className="h-8.5 sm:h-9 px-3 sm:px-4 rounded-full bg-[#111113] dark:bg-white hover:opacity-90 text-white dark:text-[#09090B] text-[12px] sm:text-[12.5px] font-semibold transition-all cursor-pointer shadow-2xs whitespace-nowrap"
             >
               Sign In
             </button>
@@ -740,8 +753,15 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main Content: Either Single-Canvas Instant QR Generator (/) or Folder Dashboard (/kilolo) */}
-      {isDashboardRoute ? (
+      {/* Main Content: Launch Promo Studio (/promo), Folder Dashboard (/kilolo), or Instant QR Generator (/) */}
+      {isPromoRoute ? (
+        <main className="flex-1 w-full">
+          <PromoStudioPage
+            onBackToGenerator={() => navigateToRoute('/')}
+            onNotify={flashStatus}
+          />
+        </main>
+      ) : isDashboardRoute ? (
         <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 pt-5 pb-24">
           <div className="amicro-modal-in">
             <MyQRCodesView
@@ -763,7 +783,7 @@ export default function App() {
           </div>
         </main>
       ) : (
-        <main className="flex-1 flex flex-col items-center justify-center px-3.5 sm:px-4 pb-28 sm:pb-20 pt-3 sm:pt-2">
+        <main className="flex-1 flex flex-col items-center justify-center px-2.5 sm:px-4 pb-24 sm:pb-20 pt-3 sm:pt-2">
           <SkyQRStudio
             selectedType={selectedType}
             content={content}

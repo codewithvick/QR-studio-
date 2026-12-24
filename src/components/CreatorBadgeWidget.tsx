@@ -106,15 +106,15 @@ export function CreatorBadgeWidget() {
         ref={rootRef}
         className="fixed bottom-3 right-3 sm:bottom-4 sm:right-4 z-30 flex flex-col items-end"
       >
-        {/* Interactive Creator Card Popover */}
+        {/* Interactive Creator Card Popover — uses inset-x-3 on mobile so scrollbar never causes left-edge clipping */}
         {open && (
           <div
             role="dialog"
             aria-label="Created by Victor Kingsley (@codewithvick)"
-            className="mb-2.5 w-[calc(100vw-1.5rem)] max-w-[344px] rounded-[24px] bg-white dark:bg-[#121215] border border-zinc-200 dark:border-white/[0.1] shadow-[0_24px_64px_rgba(0,0,0,0.14)] dark:shadow-[0_24px_64px_rgba(0,0,0,0.75)] overflow-hidden amicro-dropdown-in"
+            className="fixed inset-x-3 bottom-14 sm:static sm:inset-auto sm:mb-2.5 sm:w-[344px] max-w-[344px] ml-auto max-h-[calc(100dvh-5.5rem)] overflow-y-auto studio-scroll rounded-[22px] sm:rounded-[24px] bg-white dark:bg-[#121215] border border-zinc-200 dark:border-white/[0.1] shadow-[0_24px_64px_rgba(0,0,0,0.14)] dark:shadow-[0_24px_64px_rgba(0,0,0,0.75)] amicro-dropdown-in"
           >
             {/* Top Bio Section */}
-            <div className="p-5 space-y-3.5">
+            <div className="p-4 sm:p-5 space-y-3 sm:space-y-3.5">
               <div className="flex items-center gap-3">
                 <CreatorAvatar size="md" />
                 <div className="min-w-0">
@@ -174,7 +174,7 @@ export function CreatorBadgeWidget() {
             </div>
 
             {/* Also Shipped Section */}
-            <div className="px-5 py-4 border-t border-zinc-100 dark:border-white/[0.07] space-y-3">
+            <div className="px-4 py-3.5 sm:px-5 sm:py-4 border-t border-zinc-100 dark:border-white/[0.07] space-y-2.5 sm:space-y-3">
               <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
                 <span>Also Shipped</span>
                 <span className="font-mono tabular-nums">{ALSO_SHIPPED.length}</span>
@@ -205,7 +205,7 @@ export function CreatorBadgeWidget() {
             </div>
 
             {/* Bottom Utility Bar */}
-            <div className="px-5 py-3 bg-zinc-50/80 dark:bg-[#0c0c0f] border-t border-zinc-100 dark:border-white/[0.07] flex items-center justify-between gap-2 text-[12px]">
+            <div className="px-4 sm:px-5 py-3 bg-zinc-50/80 dark:bg-[#0c0c0f] border-t border-zinc-100 dark:border-white/[0.07] flex items-center justify-between gap-2 text-[12px]">
               <button
                 type="button"
                 onClick={() => {
@@ -219,7 +219,7 @@ export function CreatorBadgeWidget() {
               </button>
 
               <a
-                href="https://github.com/codewithvick"
+                href="https://codewithvick.dev"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 font-semibold text-zinc-900 dark:text-white hover:underline whitespace-nowrap"
@@ -264,7 +264,7 @@ export function CreatorBadgeWidget() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[400px] rounded-[26px] bg-white dark:bg-[#121215] border border-zinc-200 dark:border-white/[0.1] shadow-[0_28px_72px_rgba(0,0,0,0.18)] dark:shadow-[0_28px_72px_rgba(0,0,0,0.8)] overflow-hidden amicro-modal-in"
+            className="w-full max-w-[400px] max-h-[calc(100dvh-2rem)] overflow-y-auto studio-scroll rounded-[26px] bg-white dark:bg-[#121215] border border-zinc-200 dark:border-white/[0.1] shadow-[0_28px_72px_rgba(0,0,0,0.18)] dark:shadow-[0_28px_72px_rgba(0,0,0,0.8)] amicro-modal-in"
           >
             {/* Header Banner */}
             <div className="relative px-6 pt-6 pb-5 bg-zinc-50/75 dark:bg-white/[0.02] border-b border-zinc-100 dark:border-white/[0.07]">

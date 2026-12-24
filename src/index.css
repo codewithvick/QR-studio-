@@ -157,6 +157,16 @@
   background: rgba(113, 113, 122, 0.45);
 }
 
+/* Hide scrollbar completely for single-row horizontal tab strips */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Smooth range input styling */
 input[type="range"].studio-range {
   -webkit-appearance: none;
