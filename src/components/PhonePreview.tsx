@@ -10,10 +10,10 @@ import {
   EyeOff,
   FileText,
   Globe,
-  Info,
   Lock,
   Mail,
   MapPin,
+  MessageSquare,
   Pause,
   Phone,
   Play,
@@ -22,7 +22,10 @@ import {
   Wifi,
 } from 'lucide-react';
 import { QRContentData, QRTypeId } from '../types/qr';
-import { getMonogramInitials } from '../utils/qrPayload';
+import {
+  formatInternationalPhone,
+  getMonogramInitials,
+} from '../utils/qrPayload';
 import { WhatsAppIcon } from './BrandIcons';
 import { getCountryByDialCode } from './CountryCodeSelect';
 
@@ -226,9 +229,12 @@ export function PhonePreview({
         );
 
       case 'whatsapp': {
-        const cleanLocalPhone = (content.whatsappPhone || '').replace(/^0+/, '');
-        const displayPhone = `${content.whatsappCountryCode} ${cleanLocalPhone || '415 555 0194'}`;
-        const waDigits = `${content.whatsappCountryCode.replace(/[^\d]/g, '')}${cleanLocalPhone.replace(/[^\d]/g, '')}`;
+        const formatted = formatInternationalPhone(
+          content.whatsappCountryCode,
+          content.whatsappPhone
+        );
+        const displayPhone = formatted.display || '+1 415 555 0194';
+        const waDigits = formatted.e164.replace(/[^\d]/g, '');
         const waHref = `https://wa.me/${waDigits || '14155550199'}${
           content.whatsappMessage.trim()
             ? `?text=${encodeURIComponent(content.whatsappMessage.trim())}`
@@ -996,48 +1002,64 @@ export function PhonePreview({
           </div>
         );
 
-      case 'email':
+      case 'email': {
+        const emailTo = content.emailTo.trim() || 'hello@yourdomain.com';
+        const subject = content.emailSubject.trim();
+        const body = content.emailBody.trim();
+        const queryParts: string[] = [];
+        if (subject) queryParts.push(`subject=${encodeURIComponent(subject)}`);
+        if (body) queryParts.push(`body=${encodeURIComponent(body)}`);
+        const mailtoHref = `mailto:${emailTo}${
+          queryParts.length > 0 ? `?${queryParts.join('&')}` : ''
+        }`;
+
         return (
-          <div className="flex flex-col justify-between h-full px-3.5 py-3.5 bg-[#F5F5F7]">
+          <div className="flex flex-col justify-between h-full px-3.5 py-4 bg-[#FAFAFB]">
             <div className="space-y-3">
-              <div className="px-0.5">
-                <h3 className="text-[16px] font-bold tracking-[-0.02em] text-[#111111] leading-tight">
-                  Prepared Email
-                </h3>
-                <div className="text-[11px] text-[#A1A1AA] font-medium">
-                  Ready to compose
+              <div className="flex items-center gap-2.5 px-0.5">
+                <div className="w-10 h-10 rounded-2xl bg-[#111113] text-white flex items-center justify-center shadow-xs shrink-0">
+                  <Mail className="w-4.5 h-4.5" strokeWidth={1.85} />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-[15px] font-bold tracking-[-0.02em] text-[#111113] leading-tight">
+                    Email
+                  </h3>
+                  <div className="text-[11px] text-[#71717A] font-medium">
+                    Opens your mail app
+                  </div>
                 </div>
               </div>
 
-              <div className="p-2.5 rounded-2xl bg-[#DBEAFE] space-y-2">
-                <div className="flex items-center gap-2 px-1">
-                  <span className="w-6 h-6 rounded-full bg-white text-[#111111] flex items-center justify-center shadow-2xs">
-                    <Mail className="w-3 h-3" />
-                  </span>
-                  <span className="text-[11px] font-semibold text-[#1E3A8A]">
-                    Prepared email
+              <div className="rounded-2xl bg-white border border-[#EBEBEF] shadow-[0_2px_10px_rgba(0,0,0,0.03)] divide-y divide-[#F4F4F5] text-[11px] overflow-hidden">
+                <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+                  <span className="text-[#71717A] shrink-0">To</span>
+                  <span className="font-semibold text-[#111113] truncate font-mono text-[10.5px]">
+                    {emailTo}
                   </span>
                 </div>
-
-                <div className="rounded-xl bg-white p-3 space-y-2 text-[10.5px] shadow-2xs">
-                  <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#F4F4F5]">
-                    <span className="text-[#A1A1AA]">To</span>
-                    <span className="font-semibold text-[#111111] truncate">
-                      {content.emailTo || 'hello@yourdomain.com'}
+                <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+                  <span className="text-[#71717A] shrink-0">Subject</span>
+                  {subject ? (
+                    <span className="font-semibold text-[#111113] truncate">
+                      {subject}
                     </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#F4F4F5]">
-                    <span className="text-[#A1A1AA]">Subject</span>
-                    <span className="font-semibold text-[#111111] truncate">
-                      {content.emailSubject || 'Hello'}
+                  ) : (
+                    <span className="text-[#A1A1AA] italic truncate">
+                      Write your own
                     </span>
-                  </div>
-                  <div className="pt-0.5">
-                    <div className="text-[9.5px] text-[#A1A1AA] mb-1">Message</div>
+                  )}
+                </div>
+                <div className="px-3 py-2.5 space-y-1">
+                  <div className="text-[10px] text-[#71717A]">Message</div>
+                  {body ? (
                     <p className="text-[#27272A] whitespace-pre-line leading-relaxed line-clamp-4">
-                      {content.emailBody}
+                      {body}
                     </p>
-                  </div>
+                  ) : (
+                    <p className="text-[#A1A1AA] italic leading-relaxed">
+                      Blank — compose your own message in Mail
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
@@ -1046,10 +1068,11 @@ export function PhonePreview({
               <button
                 type="button"
                 onClick={() => {
+                  navigator.clipboard?.writeText(emailTo).catch(() => {});
                   setCopiedCode(true);
                   setTimeout(() => setCopiedCode(false), 1500);
                 }}
-                className="h-10 px-3 rounded-full bg-white text-[#111111] border border-[#E5E7EB] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                className="h-10 px-3 rounded-full bg-white hover:bg-[#F4F4F5] text-[#111113] border border-[#E4E4E7] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors"
               >
                 {copiedCode ? (
                   <>
@@ -1061,83 +1084,159 @@ export function PhonePreview({
                   </>
                 )}
               </button>
-              <div className="flex-1 h-10 pl-3.5 pr-1 rounded-full bg-[#111111] text-white text-[11.5px] font-semibold flex items-center justify-between">
+              <a
+                href={mailtoHref}
+                className="flex-1 h-10 pl-3.5 pr-1 rounded-full bg-[#111113] hover:opacity-92 text-white text-[11.5px] font-semibold flex items-center justify-between transition-opacity"
+              >
                 <span>Compose</span>
-                <span className="w-8 h-8 rounded-full bg-white text-[#111111] flex items-center justify-center shrink-0">
+                <span className="w-8 h-8 rounded-full bg-white text-[#111113] flex items-center justify-center shrink-0">
                   <Mail className="w-3.5 h-3.5" />
                 </span>
-              </div>
+              </a>
             </div>
           </div>
         );
+      }
 
-      case 'sms':
+      case 'sms': {
+        const formatted = formatInternationalPhone(
+          content.smsCountryCode || '+1',
+          content.smsPhone
+        );
+        const displayPhone = formatted.display || '+1 415 555 0194';
+        const country = getCountryByDialCode(formatted.dialCode);
+        const smsText = content.smsMessage.trim();
+        const smsHref = `sms:${formatted.e164 || '+14155550194'}${
+          smsText ? `?body=${encodeURIComponent(smsText)}` : ''
+        }`;
+
         return (
-          <div className="flex flex-col justify-between h-full px-4 py-4">
-            <div className="space-y-3.5">
-              <div className="text-center pb-2 border-b border-[#F4F4F5]">
-                <div className="text-[10.5px] text-[#71717A]">Text Message</div>
-                <div className="text-[12.5px] font-semibold font-mono text-[#111111] mt-0.5">
-                  {content.smsPhone}
+          <div className="flex flex-col h-full bg-[#FAFAFB]">
+            <div className="px-3.5 py-2.5 bg-white border-b border-[#EFEFF2] flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-xl bg-[#111113] text-white flex items-center justify-center shrink-0">
+                  <MessageSquare className="w-4 h-4" strokeWidth={1.9} />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[11.5px] font-semibold font-mono text-[#111113] truncate tabular-nums">
+                    {displayPhone}
+                  </div>
+                  <div className="text-[10px] text-[#71717A] font-medium">
+                    Text Message
+                  </div>
                 </div>
               </div>
-              <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-[#18181B] text-white px-3 py-2 text-[11.5px] leading-relaxed">
-                {content.smsMessage}
-              </div>
+              <span className="px-2 py-0.5 rounded-full bg-[#F4F4F5] border border-[#E4E4E7] text-[9.5px] font-bold tracking-wide text-[#18181B] shrink-0">
+                {country.iso}
+              </span>
             </div>
-            <div className="w-full h-10 rounded-full bg-[#18181B] text-white text-[12.5px] font-medium flex items-center justify-center">
-              Send SMS
+
+            <div className="flex-1 p-3.5 flex flex-col justify-end space-y-2.5">
+              {smsText ? (
+                <div className="ml-auto max-w-[88%] rounded-2xl rounded-br-sm bg-[#111113] text-white px-3 py-2 text-[11.5px] leading-relaxed shadow-[0_2px_8px_rgba(0,0,0,0.08)] break-words">
+                  {smsText}
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-dashed border-[#D4D4D8] bg-white/80 px-3 py-3 text-center text-[11px] text-[#71717A] leading-relaxed">
+                  No pre-filled text — scanner types their own message
+                </div>
+              )}
+            </div>
+
+            <div className="p-3 bg-white border-t border-[#EFEFF2] flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard
+                    ?.writeText(formatted.e164 || displayPhone)
+                    .catch(() => {});
+                  setCopiedCode(true);
+                  setTimeout(() => setCopiedCode(false), 1500);
+                }}
+                className="h-10 px-3 rounded-full bg-[#F4F4F5] hover:bg-[#E4E4E7] text-[#111113] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors"
+              >
+                {copiedCode ? (
+                  <>
+                    <Check className="w-3 h-3 text-[#16A34A]" /> Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3 h-3" /> Copy
+                  </>
+                )}
+              </button>
+              <a
+                href={smsHref}
+                className="flex-1 h-10 pl-3.5 pr-1 rounded-full bg-[#111113] hover:opacity-92 text-white text-[11.5px] font-semibold flex items-center justify-between transition-opacity"
+              >
+                <span>Message</span>
+                <span className="w-8 h-8 rounded-full bg-white text-[#111113] flex items-center justify-center shrink-0">
+                  <MessageSquare className="w-3.5 h-3.5" />
+                </span>
+              </a>
             </div>
           </div>
         );
+      }
 
       case 'phone': {
-        const country = getCountryByDialCode(content.phoneCountryCode);
+        const formatted = formatInternationalPhone(
+          content.phoneCountryCode,
+          content.phoneNumber
+        );
+        const displayPhone = formatted.display || '+1 415 555 0194';
+        const country = getCountryByDialCode(formatted.dialCode);
+        const telHref = `tel:${formatted.e164 || '+14155550194'}`;
+
         return (
-          <div className="flex flex-col justify-between h-full px-3.5 py-3.5 bg-[#F5F5F7]">
-            <div className="space-y-2.5">
+          <div className="flex flex-col justify-between h-full px-3.5 py-4 bg-[#FAFAFB]">
+            <div className="space-y-3">
               <div className="px-0.5">
-                <h3 className="text-[16px] font-bold tracking-[-0.02em] text-[#111111] leading-tight">
+                <h3 className="text-[15.5px] font-bold tracking-[-0.02em] text-[#111113] leading-tight">
                   Phone Number
                 </h3>
-                <div className="text-[11px] text-[#A1A1AA] font-medium">
-                  {content.phoneLabel || 'Scanned just now'}
+                <div className="text-[11px] text-[#71717A] font-medium">
+                  {content.phoneLabel || 'Ready to dial'}
                 </div>
               </div>
 
-              {/* Signature warm-yellow tactile phone card */}
-              <div className="p-3.5 rounded-2xl bg-[#FFE01B] text-[#111111] space-y-2.5 shadow-xs">
+              {/* Clean QR Studio Monochrome Phone Card */}
+              <div className="p-3.5 rounded-2xl bg-[#111113] text-white space-y-3 shadow-[0_6px_20px_rgba(0,0,0,0.12)]">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
-                    <span className="w-6 h-6 rounded-full bg-white text-[#111111] flex items-center justify-center">
+                    <span className="w-6 h-6 rounded-full bg-white/12 text-white flex items-center justify-center">
                       <Phone className="w-3 h-3" />
                     </span>
-                    <span className="text-[11px] font-semibold">Phone</span>
+                    <span className="text-[11px] font-semibold text-zinc-200">
+                      Direct Call
+                    </span>
                   </div>
-                  <span className="px-2 py-0.5 rounded-full bg-white text-[10px] font-bold tracking-wide text-[#111111]">
+                  <span className="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-bold tracking-wide text-white">
                     {country.iso}
                   </span>
                 </div>
 
-                <div className="text-[17px] font-bold font-mono tracking-tight text-[#111111] tabular-nums">
-                  {content.phoneCountryCode} {content.phoneNumber}
+                <div className="text-[15.5px] font-bold font-mono tracking-tight text-white tabular-nums break-all">
+                  {displayPhone}
                 </div>
 
-                <div className="px-2.5 py-1.5 rounded-full bg-white/95 text-[9.5px] font-medium text-[#52525B] flex items-center gap-1.5">
-                  <Info className="w-3 h-3 text-[#111111] shrink-0" />
-                  <span>Calls never start automatically</span>
+                <div className="pt-2 border-t border-white/10 text-[9.5px] font-medium text-zinc-400">
+                  Opens dialer — calls never start automatically
                 </div>
               </div>
 
-              {/* Stacked white quick actions */}
-              <div className="rounded-2xl bg-white border border-[#EBEBEF] divide-y divide-[#F4F4F5]">
+              {/* Clean Monochrome Quick Actions */}
+              <div className="rounded-2xl bg-white border border-[#EBEBEF] divide-y divide-[#F4F4F5] shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
                 <button
                   type="button"
                   onClick={() => {
+                    navigator.clipboard
+                      ?.writeText(formatted.e164 || displayPhone)
+                      .catch(() => {});
                     setCopiedCode(true);
                     setTimeout(() => setCopiedCode(false), 1500);
                   }}
-                  className="w-full px-3 py-2.5 flex items-center justify-between text-[11.5px] font-medium text-[#111111] cursor-pointer"
+                  className="w-full px-3 py-2.5 flex items-center justify-between text-[11.5px] font-medium text-[#111113] hover:bg-[#FAFAFB] transition-colors cursor-pointer"
                 >
                   <span className="flex items-center gap-2">
                     <span className="w-6 h-6 rounded-full bg-[#F4F4F5] flex items-center justify-center">
@@ -1151,9 +1250,9 @@ export function PhonePreview({
                   </span>
                   <ChevronRight className="w-3.5 h-3.5 text-[#A1A1AA]" />
                 </button>
-                <div className="px-3 py-2.5 flex items-center justify-between text-[11.5px] font-medium text-[#111111]">
+                <div className="px-3 py-2.5 flex items-center justify-between text-[11.5px] font-medium text-[#111113]">
                   <span className="flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-full bg-[#FFE4E6] text-[#E11D48] flex items-center justify-center">
+                    <span className="w-6 h-6 rounded-full bg-[#F4F4F5] text-[#52525B] flex items-center justify-center">
                       <UserPlus className="w-3 h-3" />
                     </span>
                     Save Contact
@@ -1163,14 +1262,16 @@ export function PhonePreview({
               </div>
             </div>
 
-            {/* Dark pill CTA with circular white phone medallion */}
             <div className="pt-2.5">
-              <div className="w-full h-10 pl-4 pr-1 rounded-full bg-[#111111] text-white text-[12px] font-semibold flex items-center justify-between">
+              <a
+                href={telHref}
+                className="w-full h-10 pl-4 pr-1 rounded-full bg-[#111113] hover:opacity-92 text-white text-[12px] font-semibold flex items-center justify-between transition-opacity"
+              >
                 <span>Call</span>
-                <span className="w-8 h-8 rounded-full bg-white text-[#111111] flex items-center justify-center shrink-0">
+                <span className="w-8 h-8 rounded-full bg-white text-[#111113] flex items-center justify-center shrink-0">
                   <Phone className="w-3.5 h-3.5" />
                 </span>
-              </div>
+              </a>
             </div>
           </div>
         );

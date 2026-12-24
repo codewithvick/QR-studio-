@@ -77,7 +77,13 @@ const INITIAL_CLEAN_CONTENT: QRContentData = {
   wifiEncryption: 'WPA',
   wifiHidden: false,
   emailTo: '',
+  emailSubject: '',
+  emailBody: '',
+  phoneCountryCode: '+1',
   phoneNumber: '',
+  phoneLabel: '',
+  smsCountryCode: '+1',
+  smsPhone: '',
   smsMessage: '',
 };
 
@@ -783,7 +789,7 @@ export default function App() {
           </div>
         </main>
       ) : (
-        <main className="flex-1 flex flex-col items-center justify-center px-2.5 sm:px-4 pb-24 sm:pb-20 pt-3 sm:pt-2">
+        <main className="flex-1 flex flex-col items-center justify-center px-2.5 sm:px-4 pb-28 sm:pb-20 pt-3 sm:pt-2">
           <SkyQRStudio
             selectedType={selectedType}
             content={content}

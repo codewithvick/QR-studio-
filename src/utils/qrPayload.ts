@@ -46,6 +46,59 @@ function ensureHttp(url: string, fallback: string): string {
   return `https://${trimmed}`;
 }
 
+const KNOWN_DIAL_CODES = [
+  '+971', '+966', '+880', '+353', '+351', '+254', '+234', '+233', '+212',
+  '+92', '+91', '+90', '+82', '+81', '+65', '+64', '+63', '+62', '+61', '+60',
+  '+57', '+55', '+54', '+52', '+49', '+48', '+47', '+46', '+44', '+41', '+39',
+  '+34', '+33', '+31', '+27', '+20', '+1',
+];
+
+export function formatInternationalPhone(
+  countryCode: string | undefined,
+  rawNumber: string
+): { e164: string; display: string; dialCode: string; local: string } {
+  const trimmed = (rawNumber || '').trim();
+  const fallbackDial = (countryCode || '+1').trim() || '+1';
+
+  if (!trimmed) {
+    return { e164: '', display: '', dialCode: fallbackDial, local: '' };
+  }
+
+  // If the user explicitly typed a leading + (e.g. +234901104625), honor it and NEVER double-prefix!
+  if (trimmed.startsWith('+')) {
+    const allDigits = trimmed.replace(/[^\d]/g, '');
+    const e164 = allDigits ? `+${allDigits}` : '';
+    const matchedDial =
+      KNOWN_DIAL_CODES.find((code) => e164.startsWith(code)) || fallbackDial;
+    const localPart = e164.startsWith(matchedDial)
+      ? e164.slice(matchedDial.length)
+      : allDigits;
+    return {
+      e164,
+      display: localPart ? `${matchedDial} ${localPart}` : e164,
+      dialCode: matchedDial,
+      local: localPart,
+    };
+  }
+
+  const dialDigits = fallbackDial.replace(/[^\d]/g, '');
+  let localDigits = trimmed.replace(/[^\d]/g, '');
+
+  // If user pasted number already starting with the selected country dial digits (e.g. 234901... with +234)
+  if (dialDigits.length >= 2 && localDigits.startsWith(dialDigits) && localDigits.length > dialDigits.length + 6) {
+    localDigits = localDigits.slice(dialDigits.length);
+  }
+
+  // Strip local trunk leading zeros (e.g. 0901104625 -> 901104625)
+  localDigits = localDigits.replace(/^0+/, '');
+
+  const normalizedDial = dialDigits ? `+${dialDigits}` : '+1';
+  const e164 = localDigits ? `${normalizedDial}${localDigits}` : '';
+  const display = localDigits ? `${normalizedDial} ${localDigits}` : '';
+
+  return { e164, display, dialCode: normalizedDial, local: localDigits };
+}
+
 export function buildStaticPayload(type: QRTypeId, content: QRContentData): string {
   switch (type) {
     case 'website':
@@ -65,9 +118,11 @@ export function buildStaticPayload(type: QRTypeId, content: QRContentData): stri
     }
 
     case 'whatsapp': {
-      const countryDigits = content.whatsappCountryCode.replace(/[^\d]/g, '');
-      const localDigits = content.whatsappPhone.replace(/[^\d]/g, '').replace(/^0+/, '');
-      const digits = `${countryDigits}${localDigits}`;
+      const formatted = formatInternationalPhone(
+        content.whatsappCountryCode,
+        content.whatsappPhone
+      );
+      const digits = formatted.e164.replace(/[^\d]/g, '');
       const text = content.whatsappMessage.trim()
         ? `?text=${encodeURIComponent(content.whatsappMessage.trim())}`
         : '';
@@ -138,21 +193,31 @@ export function buildStaticPayload(type: QRTypeId, content: QRContentData): stri
 
     case 'email': {
       const to = content.emailTo.trim() || 'hello@yourdomain.com';
-      const params = new URLSearchParams();
-      if (content.emailSubject.trim()) params.set('subject', content.emailSubject.trim());
-      if (content.emailBody.trim()) params.set('body', content.emailBody.trim());
-      const qs = params.toString();
-      return `mailto:${to}${qs ? `?${qs}` : ''}`;
+      const parts: string[] = [];
+      if (content.emailSubject.trim()) {
+        parts.push(`subject=${encodeURIComponent(content.emailSubject.trim())}`);
+      }
+      if (content.emailBody.trim()) {
+        parts.push(`body=${encodeURIComponent(content.emailBody.trim())}`);
+      }
+      return `mailto:${to}${parts.length > 0 ? `?${parts.join('&')}` : ''}`;
     }
 
     case 'sms': {
-      const phone = content.smsPhone.replace(/[^\d+]/g, '') || '+14155550199';
-      return `SMSTO:${phone}:${content.smsMessage || ''}`;
+      const formatted = formatInternationalPhone(
+        content.smsCountryCode || '+1',
+        content.smsPhone
+      );
+      const phone = formatted.e164 || '+14155550199';
+      return `SMSTO:${phone}:${content.smsMessage.trim()}`;
     }
 
     case 'phone': {
-      const phone = `${content.phoneCountryCode}${content.phoneNumber}`.replace(/[^\d+]/g, '');
-      return `tel:${phone || '+14155550199'}`;
+      const formatted = formatInternationalPhone(
+        content.phoneCountryCode,
+        content.phoneNumber
+      );
+      return `tel:${formatted.e164 || '+14155550199'}`;
     }
 
     case 'location': {

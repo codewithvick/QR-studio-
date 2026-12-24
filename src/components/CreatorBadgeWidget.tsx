@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   Check,
   ChevronDown,
-  Coffee,
+  ChevronRight,
+  Copy,
   Globe,
   Heart,
   Share2,
@@ -66,7 +68,9 @@ function ProjectIcon({ src, name }: { src: string; name: string }) {
 export function CreatorBadgeWidget() {
   const [open, setOpen] = useState(false);
   const [supportModalOpen, setSupportModalOpen] = useState(false);
+  const [supportView, setSupportView] = useState<'main' | 'opay'>('main');
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedOpay, setCopiedOpay] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -95,6 +99,16 @@ export function CreatorBadgeWidget() {
       await navigator.clipboard.writeText(window.location.origin);
       setCopiedLink(true);
       window.setTimeout(() => setCopiedLink(false), 2200);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
+
+  const handleCopyOpayAccount = async () => {
+    try {
+      await navigator.clipboard.writeText('7064115772');
+      setCopiedOpay(true);
+      window.setTimeout(() => setCopiedOpay(false), 2200);
     } catch {
       // ignore clipboard errors
     }
@@ -210,6 +224,7 @@ export function CreatorBadgeWidget() {
                 type="button"
                 onClick={() => {
                   setOpen(false);
+                  setSupportView('main');
                   setSupportModalOpen(true);
                 }}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 -ml-1.5 rounded-full font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/12 transition-colors cursor-pointer"
@@ -296,87 +311,188 @@ export function CreatorBadgeWidget() {
             </div>
 
             {/* Support Actions */}
-            <div className="p-5 space-y-2.5">
-              <a
-                href="https://github.com/sponsors/codewithvick"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex items-center gap-3.5 p-3.5 rounded-2xl bg-rose-50/70 dark:bg-rose-500/10 border border-rose-200/75 dark:border-rose-500/25 hover:border-rose-300 dark:hover:border-rose-400/40 transition-all"
-              >
-                <span className="w-10 h-10 rounded-xl bg-rose-500 text-white flex items-center justify-center shrink-0 shadow-xs">
-                  <Coffee className="w-5 h-5" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="text-[13.5px] font-semibold text-zinc-900 dark:text-white">
-                    Sponsor on GitHub
+            {supportView === 'opay' ? (
+              <div className="p-4 sm:p-5 space-y-3.5 amicro-modal-in">
+                <button
+                  type="button"
+                  onClick={() => setSupportView('main')}
+                  className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors cursor-pointer"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Back to support options</span>
+                </button>
+
+                {/* OPay Bank Transfer Card */}
+                <div className="rounded-2xl bg-white dark:bg-[#17171B] border border-zinc-200/90 dark:border-white/[0.1] divide-y divide-zinc-100 dark:divide-white/[0.07] overflow-hidden">
+                  <div className="px-4 py-3 flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold tracking-[0.12em] uppercase text-zinc-500 dark:text-zinc-400">
+                      Bank Transfer
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E6FAF4] dark:bg-[#1DCF9F]/15 text-[#0F6E52] dark:text-[#4AE3B5] text-[12px] font-bold">
+                      <svg viewBox="0 0 20 20" className="w-4 h-4 shrink-0" aria-hidden="true">
+                        <circle
+                          cx="10.5"
+                          cy="10"
+                          r="6.2"
+                          fill="none"
+                          stroke="#1DCF9F"
+                          strokeWidth="2.8"
+                        />
+                        <circle cx="4.5" cy="10" r="2.2" fill="#210F60" className="dark:fill-white" />
+                      </svg>
+                      OPay
+                    </span>
                   </div>
-                  <div className="text-[12px] text-zinc-500 dark:text-zinc-400">
-                    Buy Victor a coffee or sponsor open tools
+
+                  <div className="px-4 py-3.5 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="text-[11.5px] font-medium text-zinc-500 dark:text-zinc-400">
+                        Account Number
+                      </div>
+                      <div className="mt-0.5 font-mono text-[22px] font-bold tracking-[0.04em] tabular-nums text-zinc-950 dark:text-white leading-tight">
+                        7064115772
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleCopyOpayAccount}
+                      className="h-9 px-3.5 rounded-full bg-white dark:bg-white/[0.06] border border-zinc-200 dark:border-white/[0.12] hover:border-zinc-400 dark:hover:border-white/25 text-[12.5px] font-semibold text-zinc-800 dark:text-zinc-100 inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                    >
+                      {copiedOpay ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                          <span>Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" />
+                          <span>Copy</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  <div className="px-4 py-3 flex items-center justify-between gap-2 text-[13px]">
+                    <span className="text-zinc-500 dark:text-zinc-400 font-medium">
+                      Account Name
+                    </span>
+                    <span className="font-bold text-zinc-950 dark:text-white">
+                      Victor Alozie
+                    </span>
                   </div>
                 </div>
-                <ArrowUpRight className="w-4 h-4 text-rose-500 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0" />
-              </a>
 
-              <a
-                href="https://github.com/codewithvick"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex items-center gap-3.5 p-3.5 rounded-2xl bg-zinc-50 dark:bg-white/[0.03] border border-zinc-200/75 dark:border-white/[0.08] hover:border-zinc-400 dark:hover:border-white/25 transition-all"
-              >
-                <span className="w-10 h-10 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-[#09090B] flex items-center justify-center shrink-0">
-                  <Star className="w-5 h-5" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="text-[13.5px] font-semibold text-zinc-900 dark:text-white">
-                    Star &amp; Follow on GitHub
+                <button
+                  type="button"
+                  onClick={handleCopyOpayAccount}
+                  className="w-full h-11.5 px-4 rounded-full bg-[#111113] dark:bg-white hover:opacity-90 active:scale-[0.99] text-white dark:text-[#09090B] text-[13.5px] font-semibold inline-flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs"
+                >
+                  {copiedOpay ? (
+                    <>
+                      <Check className="w-4 h-4 text-emerald-400 dark:text-emerald-600" />
+                      <span>OPay account number copied!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-4 h-4" />
+                      <span>Copy OPay account number</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            ) : (
+              <div className="p-5 space-y-2.5">
+                {/* Compact Click-to-View OPay Support Row */}
+                <button
+                  type="button"
+                  onClick={() => setSupportView('opay')}
+                  className="w-full text-left group flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#E6FAF4]/60 dark:bg-[#1DCF9F]/[0.09] border border-[#1DCF9F]/30 hover:border-[#1DCF9F]/65 transition-all cursor-pointer"
+                >
+                  <span className="w-10 h-10 rounded-xl bg-[#E6FAF4] dark:bg-[#1DCF9F]/20 flex items-center justify-center shrink-0">
+                    <svg viewBox="0 0 20 20" className="w-5 h-5" aria-hidden="true">
+                      <circle
+                        cx="10.5"
+                        cy="10"
+                        r="6.2"
+                        fill="none"
+                        stroke="#1DCF9F"
+                        strokeWidth="2.8"
+                      />
+                      <circle cx="4.5" cy="10" r="2.2" fill="#210F60" className="dark:fill-white" />
+                    </svg>
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[13.5px] font-semibold text-zinc-900 dark:text-white">
+                      Support via OPay
+                    </div>
+                    <div className="text-[12px] text-zinc-500 dark:text-zinc-400 truncate">
+                      Bank transfer · Tap to view account details
+                    </div>
                   </div>
-                  <div className="text-[12px] text-zinc-500 dark:text-zinc-400">
-                    Explore more free tools by @codewithvick
-                  </div>
-                </div>
-                <ArrowUpRight className="w-4 h-4 text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
-              </a>
+                  <ChevronRight className="w-4 h-4 text-[#0F6E52] dark:text-[#4AE3B5] group-hover:translate-x-0.5 transition-transform shrink-0" />
+                </button>
 
-              <a
-                href="https://x.com/codewithvick"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex items-center gap-3.5 p-3.5 rounded-2xl bg-zinc-50 dark:bg-white/[0.03] border border-zinc-200/75 dark:border-white/[0.08] hover:border-zinc-400 dark:hover:border-white/25 transition-all"
-              >
-                <span className="w-10 h-10 rounded-xl bg-zinc-900/10 dark:bg-white/[0.08] text-zinc-900 dark:text-white flex items-center justify-center shrink-0">
-                  <svg viewBox="0 0 24 24" className="w-4 h-4" fill="currentColor" aria-hidden="true">
-                    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.45-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77Z" />
-                  </svg>
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="text-[13.5px] font-semibold text-zinc-900 dark:text-white">
-                    Follow @codewithvick on X
+                <a
+                  href="https://github.com/codewithvick"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex items-center gap-3.5 p-3.5 rounded-2xl bg-zinc-50 dark:bg-white/[0.03] border border-zinc-200/75 dark:border-white/[0.08] hover:border-zinc-400 dark:hover:border-white/25 transition-all"
+                >
+                  <span className="w-10 h-10 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-[#09090B] flex items-center justify-center shrink-0">
+                    <Star className="w-5 h-5" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[13.5px] font-semibold text-zinc-900 dark:text-white">
+                      Star &amp; Follow on GitHub
+                    </div>
+                    <div className="text-[12px] text-zinc-500 dark:text-zinc-400 truncate">
+                      Explore more free tools by @codewithvick
+                    </div>
                   </div>
-                  <div className="text-[12px] text-zinc-500 dark:text-zinc-400">
-                    Get updates on new free web apps
-                  </div>
-                </div>
-                <ArrowUpRight className="w-4 h-4 text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
-              </a>
+                  <ArrowUpRight className="w-4 h-4 text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
+                </a>
 
-              <button
-                type="button"
-                onClick={handleCopyShareLink}
-                className="w-full flex items-center justify-center gap-2 h-11 rounded-2xl bg-[#111113] dark:bg-white hover:opacity-90 text-white dark:text-[#09090B] text-[13px] font-semibold transition-all cursor-pointer"
-              >
-                {copiedLink ? (
-                  <>
-                    <Check className="w-4 h-4 text-emerald-400 dark:text-emerald-600" />
-                    <span>Link copied — thanks for sharing!</span>
-                  </>
-                ) : (
-                  <>
-                    <Share2 className="w-4 h-4" />
-                    <span>Share QR Studio with a friend</span>
-                  </>
-                )}
-              </button>
-            </div>
+                <a
+                  href="https://x.com/codewithvick"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex items-center gap-3.5 p-3.5 rounded-2xl bg-zinc-50 dark:bg-white/[0.03] border border-zinc-200/75 dark:border-white/[0.08] hover:border-zinc-400 dark:hover:border-white/25 transition-all"
+                >
+                  <span className="w-10 h-10 rounded-xl bg-zinc-900/10 dark:bg-white/[0.08] text-zinc-900 dark:text-white flex items-center justify-center shrink-0">
+                    <svg viewBox="0 0 24 24" className="w-4 h-4" fill="currentColor" aria-hidden="true">
+                      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.45-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77Z" />
+                    </svg>
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[13.5px] font-semibold text-zinc-900 dark:text-white">
+                      Follow @codewithvick on X
+                    </div>
+                    <div className="text-[12px] text-zinc-500 dark:text-zinc-400 truncate">
+                      Get updates on new free web apps
+                    </div>
+                  </div>
+                  <ArrowUpRight className="w-4 h-4 text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
+                </a>
+
+                <button
+                  type="button"
+                  onClick={handleCopyShareLink}
+                  className="w-full flex items-center justify-center gap-2 h-11 rounded-2xl bg-[#111113] dark:bg-white hover:opacity-90 text-white dark:text-[#09090B] text-[13px] font-semibold transition-all cursor-pointer"
+                >
+                  {copiedLink ? (
+                    <>
+                      <Check className="w-4 h-4 text-emerald-400 dark:text-emerald-600" />
+                      <span>Link copied — thanks for sharing!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Share2 className="w-4 h-4" />
+                      <span>Share QR Studio with a friend</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

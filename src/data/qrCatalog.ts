@@ -469,7 +469,8 @@ export const DEFAULT_CONTENT: QRContentData = {
   emailBody: 'Hi team,\n\nWe would love to collaborate on an upcoming launch.',
 
   // SMS
-  smsPhone: '+14155550194',
+  smsCountryCode: '+1',
+  smsPhone: '415 555 0194',
   smsMessage: 'Hi! Sending a quick note after scanning your card.',
 
   // Phone

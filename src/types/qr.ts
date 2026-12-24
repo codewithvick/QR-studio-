@@ -233,6 +233,7 @@ export interface QRContentData {
   emailBody: string;
 
   // SMS
+  smsCountryCode?: string;
   smsPhone: string;
   smsMessage: string;
 

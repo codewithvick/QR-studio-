@@ -15,7 +15,6 @@ import {
   Mail,
   MessageSquare,
   Palette,
-  Phone,
   QrCode,
   RotateCcw,
   SlidersHorizontal,
@@ -37,6 +36,7 @@ import {
   QRTypeId,
 } from '../types/qr';
 import { PRESET_LOGOS, getPresetLogoDataUrl } from '../data/qrCatalog';
+import { formatInternationalPhone } from '../utils/qrPayload';
 import { WhatsAppIcon } from './BrandIcons';
 import { CountryCodeSelect } from './CountryCodeSelect';
 import { LiveQRCode } from './LiveQRCode';
@@ -383,7 +383,11 @@ export function SkyQRStudio({
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
 
-  const isMultiStepType = selectedType === 'wifi' || selectedType === 'whatsapp';
+  const isMultiStepType =
+    selectedType === 'wifi' ||
+    selectedType === 'whatsapp' ||
+    selectedType === 'sms' ||
+    selectedType === 'email';
 
   const updateTabScrollArrows = () => {
     const el = tabsScrollRef.current;
@@ -444,7 +448,7 @@ export function SkyQRStudio({
       case 'phone':
         return Boolean(content.phoneNumber.trim());
       case 'sms':
-        return Boolean(content.smsMessage.trim());
+        return Boolean(content.smsPhone.trim());
       default:
         return false;
     }
@@ -461,18 +465,31 @@ export function SkyQRStudio({
         return content.wifiSsid.trim()
           ? `Wi-Fi · ${content.wifiSsid.trim()}`
           : 'wifi://network';
-      case 'whatsapp':
-        return content.whatsappPhone.trim()
-          ? `wa.me/${content.whatsappCountryCode.replace(/\D/g, '')}${content.whatsappPhone.replace(/\D/g, '')}`
+      case 'whatsapp': {
+        const fmt = formatInternationalPhone(
+          content.whatsappCountryCode,
+          content.whatsappPhone
+        );
+        return fmt.e164
+          ? `wa.me/${fmt.e164.replace(/\D/g, '')}`
           : 'wa.me/whatsapp';
+      }
       case 'email':
         return content.emailTo.trim() || 'mailto:hello@yoursite.com';
-      case 'phone':
-        return content.phoneNumber.trim() || 'tel:+14155550194';
-      case 'sms':
-        return content.smsMessage.trim()
-          ? `"${content.smsMessage.trim().slice(0, 26)}${content.smsMessage.trim().length > 26 ? '…' : ''}"`
-          : 'message://text';
+      case 'phone': {
+        const fmt = formatInternationalPhone(
+          content.phoneCountryCode,
+          content.phoneNumber
+        );
+        return fmt.display ? `tel:${fmt.display}` : 'tel:+1 415 555 0194';
+      }
+      case 'sms': {
+        const fmt = formatInternationalPhone(
+          content.smsCountryCode || '+1',
+          content.smsPhone
+        );
+        return fmt.display ? `sms:${fmt.display}` : 'sms:+1 415 555 0194';
+      }
       default:
         return 'qr-studio.app';
     }
@@ -485,7 +502,7 @@ export function SkyQRStudio({
       else if (selectedType === 'whatsapp') onNotify?.('Enter a WhatsApp phone number first');
       else if (selectedType === 'email') onNotify?.('Enter an email address first');
       else if (selectedType === 'phone') onNotify?.('Enter a phone number first');
-      else onNotify?.('Write a message first');
+      else onNotify?.('Enter a recipient phone number first');
       return;
     }
 
@@ -509,6 +526,7 @@ export function SkyQRStudio({
       return;
     }
     if (stage === 'logo-pick') {
+      setStage('step1');
       onGenerate();
       return;
     }
@@ -533,6 +551,7 @@ export function SkyQRStudio({
       customLogoDataUrl: null,
       errorCorrection: 'M',
     });
+    setStage('step1');
     onGenerate();
   };
 
@@ -701,15 +720,33 @@ export function SkyQRStudio({
         );
 
       case 'email':
+        if (stage === 'step1') {
+          return (
+            <div className="flex-1 flex items-center gap-2.5 min-w-0">
+              <Mail className="w-4.5 h-4.5 text-zinc-500 dark:text-zinc-400 shrink-0" />
+              <input
+                type="email"
+                value={content.emailTo}
+                onChange={(e) => onChangeContent({ emailTo: e.target.value })}
+                placeholder="hello@yoursite.com"
+                aria-label="Email address"
+                className="flex-1 min-w-0 bg-transparent text-[15px] font-medium text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none"
+              />
+            </div>
+          );
+        }
         return (
           <div className="flex-1 flex items-center gap-2.5 min-w-0">
             <Mail className="w-4.5 h-4.5 text-zinc-500 dark:text-zinc-400 shrink-0" />
             <input
-              type="email"
-              value={content.emailTo}
-              onChange={(e) => onChangeContent({ emailTo: e.target.value })}
-              placeholder="hello@yoursite.com"
-              aria-label="Email address"
+              ref={stepTwoInputRef}
+              type="text"
+              value={content.emailSubject}
+              onChange={(e) =>
+                onChangeContent({ emailSubject: e.target.value })
+              }
+              placeholder="Email subject (optional)"
+              aria-label="Email subject"
               className="flex-1 min-w-0 bg-transparent text-[15px] font-medium text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none"
             />
           </div>
@@ -717,13 +754,22 @@ export function SkyQRStudio({
 
       case 'phone':
         return (
-          <div className="flex-1 flex items-center gap-2.5 min-w-0">
-            <Phone className="w-4.5 h-4.5 text-zinc-500 dark:text-zinc-400 shrink-0" />
+          <div className="flex-1 flex items-center gap-2 min-w-0">
+            <div className="w-[100px] sm:w-[106px] shrink-0">
+              <CountryCodeSelect
+                value={content.phoneCountryCode || '+1'}
+                onChange={(dialCode) =>
+                  onChangeContent({ phoneCountryCode: dialCode })
+                }
+              />
+            </div>
             <input
               type="tel"
               value={content.phoneNumber}
-              onChange={(e) => onChangeContent({ phoneNumber: e.target.value })}
-              placeholder="+1 415 555 0194"
+              onChange={(e) =>
+                onChangeContent({ phoneNumber: e.target.value })
+              }
+              placeholder="Phone number"
               aria-label="Phone number"
               className="flex-1 min-w-0 bg-transparent text-[15px] font-medium text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none"
             />
@@ -731,15 +777,40 @@ export function SkyQRStudio({
         );
 
       case 'sms':
+        if (stage === 'step1') {
+          return (
+            <div className="flex-1 flex items-center gap-2 min-w-0">
+              <div className="w-[100px] sm:w-[106px] shrink-0">
+                <CountryCodeSelect
+                  value={content.smsCountryCode || '+1'}
+                  onChange={(dialCode) =>
+                    onChangeContent({ smsCountryCode: dialCode })
+                  }
+                />
+              </div>
+              <input
+                type="tel"
+                value={content.smsPhone}
+                onChange={(e) =>
+                  onChangeContent({ smsPhone: e.target.value })
+                }
+                placeholder="Recipient phone number"
+                aria-label="Recipient phone number"
+                className="flex-1 min-w-0 bg-transparent text-[15px] font-medium text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none"
+              />
+            </div>
+          );
+        }
         return (
           <div className="flex-1 flex items-center gap-2.5 min-w-0">
             <MessageSquare className="w-4.5 h-4.5 text-zinc-500 dark:text-zinc-400 shrink-0" />
             <input
+              ref={stepTwoInputRef}
               type="text"
               value={content.smsMessage}
               onChange={(e) => onChangeContent({ smsMessage: e.target.value })}
-              placeholder="Write your message..."
-              aria-label="Message text"
+              placeholder="Text message (optional)"
+              aria-label="Pre-filled text message"
               className="flex-1 min-w-0 bg-transparent text-[15px] font-medium text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none"
             />
           </div>
@@ -748,11 +819,16 @@ export function SkyQRStudio({
       default:
         return (
           <div className="flex-1 flex items-center gap-2 min-w-0">
-            <Link2 className="w-4.5 h-4.5 text-zinc-400 dark:text-zinc-500 shrink-0" />
-            {!usesExplicitHttp && (
-              <span className="text-[15px] font-medium text-zinc-400 dark:text-zinc-500 select-none shrink-0 -mr-1.5">
-                https://
+            {!usesExplicitHttp ? (
+              <span
+                aria-hidden="true"
+                className="inline-flex items-center gap-1.5 h-8 px-2.5 -ml-1.5 rounded-full bg-zinc-100 dark:bg-white/[0.08] border border-zinc-200/80 dark:border-white/[0.09] font-mono text-[12.5px] font-semibold text-zinc-600 dark:text-zinc-300 select-none pointer-events-none shrink-0"
+              >
+                <Link2 className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 shrink-0" />
+                <span>https://</span>
               </span>
+            ) : (
+              <Link2 className="w-4.5 h-4.5 text-zinc-400 dark:text-zinc-500 shrink-0" />
             )}
             <input
               type="text"
@@ -906,7 +982,17 @@ export function SkyQRStudio({
                             ? stage === 'step1'
                               ? 'Step 1 — Enter your WhatsApp number.'
                               : 'Step 2 — Add an optional greeting.'
-                            : 'Enter your link below — we’ll ask if you want a center logo next.'}
+                            : selectedType === 'sms'
+                              ? stage === 'step1'
+                                ? 'Step 1 — Pick a country code & recipient number.'
+                                : 'Step 2 — Add an optional pre-filled text message.'
+                              : selectedType === 'email'
+                                ? stage === 'step1'
+                                  ? 'Step 1 — Enter the recipient email address.'
+                                  : 'Step 2 — Add an optional subject & message, or leave blank so scanners write their own.'
+                                : selectedType === 'phone'
+                                  ? 'Pick a country code and enter your phone number below.'
+                                  : 'Enter your link below — we’ll ask if you want a center logo next.'}
                   </p>
                 </div>
               </div>
@@ -1022,7 +1108,17 @@ export function SkyQRStudio({
                           ? addressSummary
                           : selectedType === 'wifi'
                             ? content.wifiSsid || 'WiFi Name'
-                            : `${content.whatsappCountryCode} ${content.whatsappPhone}`}
+                            : selectedType === 'whatsapp'
+                              ? formatInternationalPhone(
+                                  content.whatsappCountryCode,
+                                  content.whatsappPhone
+                                ).display || 'WhatsApp'
+                              : selectedType === 'sms'
+                                ? formatInternationalPhone(
+                                    content.smsCountryCode || '+1',
+                                    content.smsPhone
+                                  ).display || 'Recipient'
+                                : content.emailTo || 'Email'}
                     </span>
                   </button>
                 ) : (
@@ -1031,9 +1127,13 @@ export function SkyQRStudio({
                       ? '1. WiFi network name'
                       : selectedType === 'whatsapp'
                         ? '1. WhatsApp number'
-                        : selectedType === 'website'
-                          ? '1. Enter your link'
-                          : `1. Enter ${SIMPLE_TYPES.find((t) => t.id === selectedType)?.label.toLowerCase()}`}
+                        : selectedType === 'sms'
+                          ? '1. Recipient phone number'
+                          : selectedType === 'email'
+                            ? '1. Recipient email'
+                            : selectedType === 'phone'
+                              ? '1. Phone number'
+                              : '1. Enter your link'}
                   </span>
                 )}
 
@@ -1041,7 +1141,11 @@ export function SkyQRStudio({
                   <span className="text-zinc-400 dark:text-zinc-500 font-medium">
                     {selectedType === 'wifi'
                       ? '2. Password'
-                      : '2. Greeting (optional)'}
+                      : selectedType === 'whatsapp'
+                        ? '2. Greeting (optional)'
+                        : selectedType === 'sms'
+                          ? '2. Text message (optional)'
+                          : '2. Subject & message (optional)'}
                   </span>
                 )}
                 {stage === 'logo-ask' && (
@@ -1243,8 +1347,8 @@ export function SkyQRStudio({
             </div>
           )}
 
-          {/* WiFi Security & Hidden Pills — ONLY shown on Step 2 of WiFi onboarding */}
-          {selectedType === 'wifi' && stage === 'step2' && !isUpToDate && (
+          {/* WiFi Security & Hidden Pills — shown on Step 2 of WiFi */}
+          {selectedType === 'wifi' && stage === 'step2' && (
             <div className="flex flex-wrap items-center justify-center gap-1.5 text-[12px] pt-0.5 amicro-dropdown-in">
               {(
                 [
@@ -1282,6 +1386,47 @@ export function SkyQRStudio({
                 }`}
               >
                 {content.wifiHidden ? 'Hidden: On' : 'Hidden Network'}
+              </button>
+            </div>
+          )}
+
+          {/* Optional Email Body Composer — shown on Step 2 of Email */}
+          {selectedType === 'email' && stage === 'step2' && (
+            <div className="w-full rounded-[22px] bg-white dark:bg-[#121215] border border-zinc-200/95 dark:border-white/[0.11] shadow-[0_6px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.4)] px-4 py-3 focus-within:border-zinc-900 dark:focus-within:border-white/40 transition-colors amicro-dropdown-in">
+              <textarea
+                rows={2}
+                value={content.emailBody}
+                onChange={(e) => onChangeContent({ emailBody: e.target.value })}
+                placeholder="Write a pre-filled message (optional — leave blank so people compose their own)"
+                aria-label="Email message body"
+                className="w-full bg-transparent resize-none text-[14px] font-medium leading-relaxed text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none"
+              />
+            </div>
+          )}
+
+          {/* Quick toggle between Step 1 and Step 2 after generating multi-step types */}
+          {isMultiStepType && hasGenerated && isUpToDate && (
+            <div className="flex items-center justify-center pt-0.5">
+              <button
+                type="button"
+                onClick={() =>
+                  setStage((prev) => (prev === 'step2' ? 'step1' : 'step2'))
+                }
+                className="text-[12px] font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white underline underline-offset-4 decoration-zinc-300 dark:decoration-zinc-700 transition-colors cursor-pointer"
+              >
+                {stage === 'step2'
+                  ? selectedType === 'wifi'
+                    ? 'Edit WiFi network name'
+                    : selectedType === 'email'
+                      ? 'Edit recipient email'
+                      : 'Edit recipient phone number'
+                  : selectedType === 'wifi'
+                    ? 'Edit WiFi password & security'
+                    : selectedType === 'whatsapp'
+                      ? 'Edit pre-filled WhatsApp message'
+                      : selectedType === 'sms'
+                        ? 'Edit pre-filled text message'
+                        : 'Edit email subject & message'}
               </button>
             </div>
           )}
