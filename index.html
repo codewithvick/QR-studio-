@@ -15,13 +15,17 @@
     <meta name="author" content="CodeWithVick (Victor Kingsley)" />
     <meta name="robots" content="index, follow" />
     <meta name="theme-color" content="#111113" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="QR Studio" />
 
-    <!-- Brand Favicon matching QR Studio pure monochrome QR mark -->
-    <link
-      rel="icon"
-      type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111113'/%3E%3Cg transform='translate(4 4)' fill='none'%3E%3Crect x='2.5' y='2.5' width='7.5' height='7.5' rx='2' stroke='%23FFF' stroke-width='2'/%3E%3Crect x='5' y='5' width='2.5' height='2.5' rx='0.8' fill='%23FFF'/%3E%3Crect x='14' y='2.5' width='7.5' height='7.5' rx='2' stroke='%23FFF' stroke-width='2'/%3E%3Crect x='16.5' y='5' width='2.5' height='2.5' rx='0.8' fill='%23FFF'/%3E%3Crect x='2.5' y='14' width='7.5' height='7.5' rx='2' stroke='%23FFF' stroke-width='2'/%3E%3Crect x='5' y='16.5' width='2.5' height='2.5' rx='0.8' fill='%23FFF'/%3E%3Crect x='13' y='13' width='2.4' height='2.4' rx='0.8' fill='%23FFF'/%3E%3Cpath d='M18.2 13.3L19.15 16.05L21.9 17L19.15 17.95L18.2 20.7L17.25 17.95L14.5 17L17.25 16.05L18.2 13.3Z' fill='%23FFF'/%3E%3Crect x='13' y='19.1' width='2.4' height='2.4' rx='0.8' fill='%23FFF'/%3E%3C/g%3E%3C/svg%3E"
-    />
+    <!-- Web App Manifest & Home Screen Icons (iOS Safari requires PNG apple-touch-icon) -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/pwa-512x512.png" />
 
     <!-- OpenGraph Social Share Metadata -->
     <meta property="og:type" content="website" />
