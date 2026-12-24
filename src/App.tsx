@@ -35,9 +35,7 @@ import {
   createCloudQRCode,
   deleteCloudQRCode,
   ensureUserProfile,
-  incrementCloudQRCodeScan,
   subscribeUserQRCodes,
-  toggleCloudQRCodeActive,
   updateCloudQRCode,
 } from './lib/qrStore';
 import { AuthModal } from './components/AuthModal';
@@ -572,47 +570,8 @@ export default function App() {
     flashStatus('Deleted QR code');
   };
 
-  const handleToggleActive = async (id: string) => {
-    const target = savedItems.find((i) => i.id === id);
-    if (!target) return;
-    if (user) {
-      await toggleCloudQRCodeActive(id, !target.active);
-      return;
-    }
-    setLocalItems((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, active: !item.active } : item
-      )
-    );
-  };
-
-  const handleSimulateScan = async (id: string) => {
-    if (user) {
-      await incrementCloudQRCodeScan(id);
-      flashStatus('Recorded scan (+1)');
-      return;
-    }
-    setLocalItems((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, scans: item.scans + 1 } : item
-      )
-    );
-    flashStatus('Recorded scan (+1)');
-  };
-
   const handleOpenSimulator = (item: SavedQRItem) => {
     setSimulatorItemId(item.id);
-    if (item.mode === 'static' || item.active) {
-      if (user) {
-        incrementCloudQRCodeScan(item.id).catch(() => {});
-      } else {
-        setLocalItems((prev) =>
-          prev.map((entry) =>
-            entry.id === item.id ? { ...entry, scans: entry.scans + 1 } : entry
-          )
-        );
-      }
-    }
   };
 
   const simulatorItem = useMemo(
@@ -795,7 +754,6 @@ export default function App() {
               onEdit={handleEditSaved}
               onDuplicate={handleDuplicateSaved}
               onDelete={handleDeleteSaved}
-              onToggleActive={handleToggleActive}
               onOpenSimulator={handleOpenSimulator}
               onRequestDownload={(item, fmt) =>
                 handleRequestDownload(fmt, 'saved', item)
@@ -847,7 +805,6 @@ export default function App() {
               onEdit={handleEditSaved}
               onDuplicate={handleDuplicateSaved}
               onDelete={handleDeleteSaved}
-              onToggleActive={handleToggleActive}
               onOpenSimulator={handleOpenSimulator}
               onRequestDownload={(item, fmt) =>
                 handleRequestDownload(fmt, 'saved', item)
@@ -878,12 +835,15 @@ export default function App() {
         onSuccess={handleAuthSuccess}
       />
 
-      {/* Preview & Test Scan Modal */}
+      {/* QR Code & Live Phone Preview Modal */}
       <RedirectSimulatorModal
         item={simulatorItem}
         onClose={() => setSimulatorItemId(null)}
-        onSimulateScan={handleSimulateScan}
-        onToggleActive={handleToggleActive}
+        onEdit={handleEditSaved}
+        onRequestDownload={(item, fmt) =>
+          handleRequestDownload(fmt, 'saved', item)
+        }
+        onNotify={flashStatus}
       />
     </div>
   );

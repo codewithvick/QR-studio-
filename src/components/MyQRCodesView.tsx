@@ -28,15 +28,12 @@ interface MyQRCodesViewProps {
   onEdit: (item: SavedQRItem) => void;
   onDuplicate: (item: SavedQRItem) => void;
   onDelete: (id: string) => void;
-  onToggleActive: (id: string) => void;
   onOpenSimulator: (item: SavedQRItem) => void;
   onRequestDownload: (item: SavedQRItem, format: 'png' | 'svg') => void;
   onOpenAuth: (mode: 'signin' | 'signup') => void;
   onSeedCloudSamples: () => Promise<void>;
   onClose?: () => void;
 }
-
-type FilterTab = 'all' | 'active' | 'paused';
 
 export function MyQRCodesView({
   items,
@@ -46,7 +43,6 @@ export function MyQRCodesView({
   onEdit,
   onDuplicate,
   onDelete,
-  onToggleActive,
   onOpenSimulator,
   onRequestDownload,
   onOpenAuth,
@@ -54,32 +50,18 @@ export function MyQRCodesView({
   onClose,
 }: MyQRCodesViewProps) {
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<FilterTab>('all');
   const [layout, setLayout] = useState<'grid' | 'list'>('grid');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [seeding, setSeeding] = useState(false);
 
-  const stats = useMemo(() => {
-    const totalScans = items.reduce((acc, item) => acc + item.scans, 0);
-    const activeCount = items.filter((i) => i.active).length;
-    return {
-      total: items.length,
-      totalScans,
-      activeCount,
-    };
-  }, [items]);
-
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
+    if (!q) return items;
     return items.filter((item) => {
-      if (filter === 'active' && !item.active) return false;
-      if (filter === 'paused' && item.active) return false;
-
-      if (!q) return true;
       const typeTitle = QR_TYPE_MAP[item.type]?.title.toLowerCase() || '';
       return item.name.toLowerCase().includes(q) || typeTitle.includes(q);
     });
-  }, [items, search, filter]);
+  }, [items, search]);
 
   const handleSeedSamples = async () => {
     setSeeding(true);
@@ -101,7 +83,7 @@ export function MyQRCodesView({
           </span>
           {isSignedIn && (
             <span className="font-mono text-[11.5px] font-semibold text-zinc-500 dark:text-zinc-400 tabular-nums">
-              {stats.total}
+              {items.length}
             </span>
           )}
         </div>
@@ -166,70 +148,45 @@ export function MyQRCodesView({
           </div>
         ) : (
           <>
-            {/* Folder Interior Header + Search + Tabs */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-zinc-100 dark:border-white/[0.07]">
-              <div className="flex items-center gap-1 p-1 rounded-full bg-zinc-100 dark:bg-[#09090B] border border-zinc-200/70 dark:border-white/[0.07] self-start max-w-full overflow-x-auto no-scrollbar">
-                {(
-                  [
-                    { id: 'all', label: `All (${stats.total})` },
-                    { id: 'active', label: `Active (${stats.activeCount})` },
-                    { id: 'paused', label: 'Paused' },
-                  ] as const
-                ).map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setFilter(tab.id)}
-                    className={`h-8 px-3.5 rounded-full text-[12px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
-                      filter === tab.id
-                        ? 'bg-white dark:bg-[#1e1e24] text-zinc-900 dark:text-white shadow-2xs'
-                        : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
+            {/* Folder Interior Header: Search + Layout Switcher */}
+            <div className="flex items-center justify-between gap-2 pb-4 border-b border-zinc-100 dark:border-white/[0.07]">
+              <div className="relative flex-1 max-w-sm">
+                <Search className="w-3.5 h-3.5 text-zinc-400 dark:text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search saved QRs..."
+                  aria-label="Search saved QR codes"
+                  className="w-full h-9 pl-8.5 pr-3 text-[12.5px] rounded-full bg-zinc-100/80 dark:bg-[#09090B] border border-zinc-200/80 dark:border-white/[0.09] text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-zinc-900 dark:focus:border-white/40"
+                />
               </div>
 
-              <div className="flex items-center gap-2">
-                <div className="relative flex-1 sm:w-56">
-                  <Search className="w-3.5 h-3.5 text-zinc-400 dark:text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="text"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search folder..."
-                    aria-label="Search saved QR codes"
-                    className="w-full h-9 pl-8.5 pr-3 text-[12.5px] rounded-full bg-zinc-100/80 dark:bg-[#09090B] border border-zinc-200/80 dark:border-white/[0.09] text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-zinc-900 dark:focus:border-white/40"
-                  />
-                </div>
-
-                <div className="flex items-center p-0.5 rounded-full bg-zinc-100 dark:bg-[#09090B] border border-zinc-200/80 dark:border-white/[0.09]">
-                  <button
-                    type="button"
-                    onClick={() => setLayout('grid')}
-                    aria-label="Grid view"
-                    className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
-                      layout === 'grid'
-                        ? 'bg-white dark:bg-[#1e1e24] text-zinc-900 dark:text-white shadow-2xs'
-                        : 'text-zinc-400 dark:text-zinc-500 hover:text-zinc-900 dark:hover:text-white'
-                    }`}
-                  >
-                    <LayoutGrid className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setLayout('list')}
-                    aria-label="List view"
-                    className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
-                      layout === 'list'
-                        ? 'bg-white dark:bg-[#1e1e24] text-zinc-900 dark:text-white shadow-2xs'
-                        : 'text-zinc-400 dark:text-zinc-500 hover:text-zinc-900 dark:hover:text-white'
-                    }`}
-                  >
-                    <List className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+              <div className="flex items-center p-0.5 rounded-full bg-zinc-100 dark:bg-[#09090B] border border-zinc-200/80 dark:border-white/[0.09] shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setLayout('grid')}
+                  aria-label="Grid view"
+                  className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+                    layout === 'grid'
+                      ? 'bg-white dark:bg-[#1e1e24] text-zinc-900 dark:text-white shadow-2xs'
+                      : 'text-zinc-400 dark:text-zinc-500 hover:text-zinc-900 dark:hover:text-white'
+                  }`}
+                >
+                  <LayoutGrid className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLayout('list')}
+                  aria-label="List view"
+                  className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+                    layout === 'list'
+                      ? 'bg-white dark:bg-[#1e1e24] text-zinc-900 dark:text-white shadow-2xs'
+                      : 'text-zinc-400 dark:text-zinc-500 hover:text-zinc-900 dark:hover:text-white'
+                  }`}
+                >
+                  <List className="w-3.5 h-3.5" />
+                </button>
               </div>
             </div>
 
@@ -268,13 +225,10 @@ export function MyQRCodesView({
                   {items.length > 0 && (
                     <button
                       type="button"
-                      onClick={() => {
-                        setSearch('');
-                        setFilter('all');
-                      }}
+                      onClick={() => setSearch('')}
                       className="h-9 px-4 rounded-full border border-zinc-200 dark:border-white/[0.12] text-[12.5px] font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer"
                     >
-                      Show all
+                      Clear search
                     </button>
                   )}
                   {items.length === 0 && (
@@ -335,43 +289,7 @@ export function MyQRCodesView({
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between pt-2.5 border-t border-zinc-200/70 dark:border-white/[0.07]">
-                        <span className="text-[12px] text-zinc-500 dark:text-zinc-400 tabular-nums">
-                          <strong className="font-mono font-semibold text-zinc-900 dark:text-white">
-                            {item.scans.toLocaleString()}
-                          </strong>{' '}
-                          scans
-                        </span>
-
-                        <button
-                          type="button"
-                          onClick={() => onToggleActive(item.id)}
-                          role="switch"
-                          aria-checked={item.active}
-                          className="inline-flex items-center gap-2 text-[12px] font-medium cursor-pointer"
-                        >
-                          <span
-                            className={
-                              item.active
-                                ? 'text-emerald-600 dark:text-emerald-400'
-                                : 'text-zinc-400 dark:text-zinc-500'
-                            }
-                          >
-                            {item.active ? 'Active' : 'Paused'}
-                          </span>
-                          <span
-                            className={`w-8 h-[18px] rounded-full p-0.5 transition-colors flex items-center ${
-                              item.active
-                                ? 'bg-[#111113] dark:bg-white justify-end'
-                                : 'bg-zinc-300 dark:bg-white/15 justify-start'
-                            }`}
-                          >
-                            <span className="w-3.5 h-3.5 rounded-full bg-white dark:bg-[#09090B]" />
-                          </span>
-                        </button>
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="pt-2.5 border-t border-zinc-200/70 dark:border-white/[0.07] flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5">
                           <button
                             type="button"
@@ -456,7 +374,6 @@ export function MyQRCodesView({
                       <tr className="border-b border-zinc-200/70 dark:border-white/[0.07] text-[12px] font-semibold text-zinc-500 dark:text-zinc-400">
                         <th className="py-3 pl-4 pr-3">QR Code</th>
                         <th className="py-3 px-3">Type</th>
-                        <th className="py-3 px-3 text-right">Scans</th>
                         <th className="py-3 pl-3 pr-4 text-right">Actions</th>
                       </tr>
                     </thead>
@@ -489,9 +406,6 @@ export function MyQRCodesView({
                             </td>
                             <td className="py-2.5 px-3 text-[12px] font-medium text-zinc-600 dark:text-zinc-300 whitespace-nowrap">
                               {typeMeta?.title || item.type}
-                            </td>
-                            <td className="py-2.5 px-3 text-right font-mono text-[12.5px] font-semibold tabular-nums text-zinc-900 dark:text-white">
-                              {item.scans.toLocaleString()}
                             </td>
                             <td className="py-2.5 pl-3 pr-4">
                               <div className="flex items-center justify-end gap-1">
