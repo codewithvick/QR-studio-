@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowUpRight,
   Calendar,
@@ -17,6 +17,7 @@ import {
   Pause,
   Phone,
   Play,
+  RefreshCw,
   Star,
   UserPlus,
   Wifi,
@@ -36,6 +37,253 @@ interface PhonePreviewProps {
   slug?: string;
 }
 
+const FRAME_BLOCKED_HOSTS = [
+  'github.com',
+  'google.com',
+  'x.com',
+  'twitter.com',
+  'instagram.com',
+  'facebook.com',
+  'fb.com',
+  'linkedin.com',
+  'tiktok.com',
+  'youtube.com',
+  'youtu.be',
+  'reddit.com',
+  'figma.com',
+  'notion.so',
+  'amazon.com',
+  'apple.com',
+  'netflix.com',
+  'spotify.com',
+  'whatsapp.com',
+  'wa.me',
+  'discord.com',
+];
+
+interface SitePreviewData {
+  title?: string;
+  description?: string;
+  logoUrl?: string;
+  imageUrl?: string;
+  screenshotUrl?: string;
+}
+
+const sitePreviewCache = new Map<string, SitePreviewData>();
+
+function isLikelyFrameBlocked(host: string): boolean {
+  const lower = host.toLowerCase();
+  return FRAME_BLOCKED_HOSTS.some(
+    (blocked) => lower === blocked || lower.endsWith(`.${blocked}`)
+  );
+}
+
+function WebsiteLivePreview({ url, host }: { url: string; host: string }) {
+  const defaultMode = isLikelyFrameBlocked(host) ? 'snapshot' : 'live';
+  const [viewMode, setViewMode] = useState<'live' | 'snapshot'>(defaultMode);
+  const [iframeLoaded, setIframeLoaded] = useState(false);
+  const [iframeKey, setIframeKey] = useState(0);
+  const [snapshotLoading, setSnapshotLoading] = useState(false);
+  const [snapshotData, setSnapshotData] = useState<SitePreviewData | null>(
+    () => sitePreviewCache.get(url) ?? null
+  );
+  const [snapshotError, setSnapshotError] = useState(false);
+
+  useEffect(() => {
+    const nextDefault = isLikelyFrameBlocked(host) ? 'snapshot' : 'live';
+    setViewMode(nextDefault);
+    setIframeLoaded(false);
+    setSnapshotData(sitePreviewCache.get(url) ?? null);
+    setSnapshotError(false);
+  }, [url, host]);
+
+  useEffect(() => {
+    if (viewMode !== 'snapshot') return;
+    if (sitePreviewCache.has(url)) {
+      setSnapshotData(sitePreviewCache.get(url) ?? null);
+      return;
+    }
+
+    let cancelled = false;
+    setSnapshotLoading(true);
+    setSnapshotError(false);
+
+    const endpoint = `https://api.microlink.io/?url=${encodeURIComponent(
+      url
+    )}&screenshot=true&screenshot.viewport.width=390&screenshot.viewport.height=780&screenshot.viewport.isMobile=true`;
+
+    fetch(endpoint)
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error('Preview failed'))))
+      .then((json) => {
+        if (cancelled) return;
+        const d = json?.data;
+        const parsed: SitePreviewData = {
+          title: typeof d?.title === 'string' ? d.title : undefined,
+          description: typeof d?.description === 'string' ? d.description : undefined,
+          logoUrl: typeof d?.logo?.url === 'string' ? d.logo.url : undefined,
+          imageUrl: typeof d?.image?.url === 'string' ? d.image.url : undefined,
+          screenshotUrl:
+            typeof d?.screenshot?.url === 'string' ? d.screenshot.url : undefined,
+        };
+        sitePreviewCache.set(url, parsed);
+        setSnapshotData(parsed);
+      })
+      .catch(() => {
+        if (!cancelled) setSnapshotError(true);
+      })
+      .finally(() => {
+        if (!cancelled) setSnapshotLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [viewMode, url]);
+
+  const faviconUrl = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(
+    host
+  )}&sz=64`;
+
+  return (
+    <div className="flex flex-col h-full bg-white">
+      {/* Realistic Mobile Safari Top Address Bar with Live / Snapshot Switch */}
+      <div className="px-2.5 pt-1 pb-2 bg-white border-b border-[#EFEFF2] flex items-center gap-1.5 shrink-0">
+        <div className="flex-1 min-w-0 flex items-center justify-center gap-1.5 h-7 rounded-xl bg-[#F4F4F6] px-2.5 text-[10px] text-[#3F3F46]">
+          <Lock className="w-2.5 h-2.5 text-emerald-600 shrink-0" />
+          <span className="truncate font-mono font-medium">{host}</span>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            if (viewMode === 'live') {
+              setViewMode('snapshot');
+            } else {
+              setIframeLoaded(false);
+              setIframeKey((k) => k + 1);
+              setViewMode('live');
+            }
+          }}
+          title={
+            viewMode === 'live'
+              ? 'Site blank or blocked? Switch to Snapshot preview'
+              : 'Switch to Live interactive site'
+          }
+          className="h-7 px-2 rounded-lg bg-[#F4F4F6] hover:bg-[#E4E4E7] text-[9.5px] font-semibold text-[#3F3F46] transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+        >
+          {viewMode === 'live' ? 'Snap' : 'Live'}
+        </button>
+      </div>
+
+      {/* Real Website Viewport */}
+      <div className="flex-1 relative overflow-hidden bg-[#FAFAFB]">
+        {viewMode === 'live' ? (
+          <>
+            {!iframeLoaded && (
+              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-[#FAFAFB] px-4 text-center">
+                <img
+                  src={faviconUrl}
+                  alt=""
+                  className="w-7 h-7 rounded-lg border border-[#E4E4E7] bg-white p-0.5 object-contain"
+                />
+                <div className="text-[11px] font-semibold text-[#18181B] truncate max-w-full">
+                  Loading {host}...
+                </div>
+                <div className="w-24 h-1 rounded-full bg-[#E4E4E7] overflow-hidden">
+                  <div className="w-1/2 h-full rounded-full bg-[#111113] animate-pulse" />
+                </div>
+              </div>
+            )}
+
+            <div className="w-full h-full overflow-hidden relative bg-white">
+              <iframe
+                key={`${url}-${iframeKey}`}
+                src={url}
+                title={`Live preview of ${host}`}
+                onLoad={() => setIframeLoaded(true)}
+                sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                referrerPolicy="no-referrer"
+                className="w-[390px] h-[166.7%] sm:h-[157.5%] scale-[0.6] sm:scale-[0.635] border-0 bg-white origin-top-left"
+              />
+            </div>
+          </>
+        ) : snapshotLoading ? (
+          <div className="h-full flex flex-col items-center justify-center gap-2.5 px-4 text-center">
+            <RefreshCw className="w-5 h-5 text-[#71717A] animate-spin" />
+            <div className="text-[11px] font-medium text-[#52525B]">
+              Capturing live preview of {host}...
+            </div>
+          </div>
+        ) : snapshotData?.screenshotUrl ? (
+          <div className="w-full h-full overflow-y-auto studio-scroll bg-white">
+            <img
+              src={snapshotData.screenshotUrl}
+              alt={`Live capture of ${host}`}
+              className="w-full h-auto block"
+            />
+          </div>
+        ) : (
+          <div className="h-full p-3.5 flex flex-col justify-center gap-3">
+            <div className="rounded-2xl bg-white border border-[#EBEBEF] overflow-hidden shadow-[0_2px_10px_rgba(0,0,0,0.04)]">
+              {snapshotData?.imageUrl ? (
+                <img
+                  src={snapshotData.imageUrl}
+                  alt={snapshotData.title || host}
+                  className="w-full h-28 object-cover bg-[#F4F4F5]"
+                />
+              ) : (
+                <div className="h-20 bg-[#F4F4F6] flex items-center justify-center">
+                  <img
+                    src={snapshotData?.logoUrl || faviconUrl}
+                    alt={host}
+                    className="w-9 h-9 rounded-xl object-contain bg-white p-1 border border-[#E4E4E7]"
+                  />
+                </div>
+              )}
+              <div className="p-3 space-y-1">
+                <div className="flex items-center gap-1.5">
+                  <img
+                    src={snapshotData?.logoUrl || faviconUrl}
+                    alt=""
+                    className="w-4 h-4 rounded-sm object-contain shrink-0"
+                  />
+                  <span className="text-[10px] font-mono text-[#71717A] truncate">
+                    {host}
+                  </span>
+                </div>
+                <div className="text-[12.5px] font-bold text-[#111113] leading-snug line-clamp-2">
+                  {snapshotData?.title || host}
+                </div>
+                {snapshotData?.description ? (
+                  <p className="text-[10.5px] text-[#71717A] leading-relaxed line-clamp-3">
+                    {snapshotData.description}
+                  </p>
+                ) : snapshotError ? (
+                  <p className="text-[10.5px] text-[#71717A] leading-relaxed">
+                    Tap Open Website below to visit {host} directly.
+                  </p>
+                ) : null}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Clean Bottom Safari Action Bar */}
+      <div className="px-2.5 py-2 bg-white border-t border-[#EFEFF2] shrink-0">
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="w-full h-9 rounded-full bg-[#111113] hover:opacity-90 text-white text-[11.5px] font-semibold flex items-center justify-center gap-1.5 transition-opacity"
+        >
+          Open Website
+          <ArrowUpRight className="w-3.5 h-3.5" />
+        </a>
+      </div>
+    </div>
+  );
+}
+
 export function PhonePreview({
   type,
   content,
@@ -49,6 +297,9 @@ export function PhonePreview({
   const [audioPlaying, setAudioPlaying] = useState(false);
   const [formSubmitted, setFormSubmitted] = useState(false);
   const [tappedLinkId, setTappedLinkId] = useState<string | null>(null);
+  const [demoEmailSubject, setDemoEmailSubject] = useState('');
+  const [demoEmailBody, setDemoEmailBody] = useState('');
+  const [demoSmsBody, setDemoSmsBody] = useState('');
 
   const accent = content.accentColor || '#111111';
 
@@ -86,68 +337,7 @@ export function PhonePreview({
             : `https://${content.websiteUrl.trim()}`
           : 'https://yourdomain.com';
         const host = getHostname(cleanUrl);
-        return (
-          <div className="flex flex-col h-full bg-[#FAFAFB]">
-            {/* Realistic Mobile Safari Top Address Chrome */}
-            <div className="px-3.5 pt-1.5 pb-2.5 bg-white border-b border-[#EFEFF2]">
-              <div className="flex items-center justify-center gap-1.5 h-7.5 rounded-xl bg-[#F4F4F6] px-3 text-[10.5px] text-[#3F3F46] truncate">
-                <Lock className="w-2.5 h-2.5 text-emerald-600 shrink-0" />
-                <span className="truncate font-mono font-medium">{host}</span>
-              </div>
-            </div>
-            <div className="flex-1 px-4 py-4 flex flex-col justify-between">
-              <div className="space-y-3.5">
-                <div className="flex items-center gap-3">
-                  {content.brandLogoDataUrl ? (
-                    <img
-                      src={content.brandLogoDataUrl}
-                      alt="Brand logo"
-                      className="w-11 h-11 rounded-2xl object-contain bg-white p-1 border border-[#E5E7EB] shrink-0"
-                    />
-                  ) : (
-                    <div className="w-11 h-11 rounded-2xl bg-[#111113] text-white flex items-center justify-center text-[15px] font-bold shadow-xs shrink-0">
-                      {host.slice(0, 1).toUpperCase()}
-                    </div>
-                  )}
-                  <div className="min-w-0">
-                    <h3 className="text-[14.5px] font-bold leading-tight tracking-[-0.02em] text-[#111113] truncate">
-                      {content.websiteTitle && content.websiteTitle !== 'Northstar Studio'
-                        ? content.websiteTitle
-                        : host}
-                    </h3>
-                    <p className="mt-0.5 text-[10.5px] text-[#71717A] truncate font-mono">
-                      {cleanUrl}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Clean Skeleton Page Preview */}
-                <div className="p-3.5 rounded-2xl bg-white border border-[#EBEBEF] shadow-[0_2px_10px_rgba(0,0,0,0.03)] space-y-2.5">
-                  <div className="h-20 rounded-xl bg-gradient-to-br from-zinc-100 to-zinc-200/70 flex items-center justify-center">
-                    <Globe className="w-6 h-6 text-zinc-400" strokeWidth={1.6} />
-                  </div>
-                  <div className="space-y-1.5">
-                    <div className="h-2.5 w-3/4 rounded-full bg-[#E4E4E7]" />
-                    <div className="h-2 w-full rounded-full bg-[#F1F1F4]" />
-                    <div className="h-2 w-2/3 rounded-full bg-[#F1F1F4]" />
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-3">
-                <a
-                  href={cleanUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full h-10 rounded-full bg-[#111113] hover:opacity-90 text-white text-[12px] font-semibold flex items-center justify-center gap-1.5 transition-opacity"
-                >
-                  Open Website
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                </a>
-              </div>
-            </div>
-          </div>
-        );
+        return <WebsiteLivePreview url={cleanUrl} host={host} />;
       }
 
       case 'wifi':
@@ -1004,11 +1194,17 @@ export function PhonePreview({
 
       case 'email': {
         const emailTo = content.emailTo.trim() || 'hello@yourdomain.com';
-        const subject = content.emailSubject.trim();
-        const body = content.emailBody.trim();
+        const presetSubject = content.emailSubject.trim();
+        const presetBody = content.emailBody.trim();
+        const effectiveSubject = presetSubject || demoEmailSubject.trim();
+        const effectiveBody = presetBody || demoEmailBody.trim();
         const queryParts: string[] = [];
-        if (subject) queryParts.push(`subject=${encodeURIComponent(subject)}`);
-        if (body) queryParts.push(`body=${encodeURIComponent(body)}`);
+        if (effectiveSubject) {
+          queryParts.push(`subject=${encodeURIComponent(effectiveSubject)}`);
+        }
+        if (effectiveBody) {
+          queryParts.push(`body=${encodeURIComponent(effectiveBody)}`);
+        }
         const mailtoHref = `mailto:${emailTo}${
           queryParts.length > 0 ? `?${queryParts.join('&')}` : ''
         }`;
@@ -1039,26 +1235,43 @@ export function PhonePreview({
                 </div>
                 <div className="flex items-center justify-between gap-2 px-3 py-2.5">
                   <span className="text-[#71717A] shrink-0">Subject</span>
-                  {subject ? (
+                  {presetSubject ? (
                     <span className="font-semibold text-[#111113] truncate">
-                      {subject}
+                      {presetSubject}
                     </span>
                   ) : (
-                    <span className="text-[#A1A1AA] italic truncate">
-                      Write your own
-                    </span>
+                    <input
+                      type="text"
+                      value={demoEmailSubject}
+                      onChange={(e) => setDemoEmailSubject(e.target.value)}
+                      placeholder="Quick hello..."
+                      aria-label="Demo email subject"
+                      className="flex-1 min-w-0 bg-transparent text-right font-medium text-[#111113] placeholder:text-[#A1A1AA] focus:outline-none"
+                    />
                   )}
                 </div>
-                <div className="px-3 py-2.5 space-y-1">
-                  <div className="text-[10px] text-[#71717A]">Message</div>
-                  {body ? (
+                <div className="px-3 py-2.5 space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] text-[#71717A]">Message</span>
+                    {!presetBody && (
+                      <span className="text-[9.5px] font-medium text-[#A1A1AA]">
+                        Demo prompt
+                      </span>
+                    )}
+                  </div>
+                  {presetBody ? (
                     <p className="text-[#27272A] whitespace-pre-line leading-relaxed line-clamp-4">
-                      {body}
+                      {presetBody}
                     </p>
                   ) : (
-                    <p className="text-[#A1A1AA] italic leading-relaxed">
-                      Blank — compose your own message in Mail
-                    </p>
+                    <textarea
+                      rows={3}
+                      value={demoEmailBody}
+                      onChange={(e) => setDemoEmailBody(e.target.value)}
+                      placeholder="Hi! I scanned your QR code and wanted to connect..."
+                      aria-label="Demo email message"
+                      className="w-full bg-[#FAFAFB] rounded-xl border border-[#EBEBEF] focus:border-[#111113]/30 px-2.5 py-2 resize-none text-[11px] text-[#111113] placeholder:text-[#A1A1AA] leading-relaxed focus:outline-none transition-colors"
+                    />
                   )}
                 </div>
               </div>
@@ -1105,9 +1318,10 @@ export function PhonePreview({
         );
         const displayPhone = formatted.display || '+1 415 555 0194';
         const country = getCountryByDialCode(formatted.dialCode);
-        const smsText = content.smsMessage.trim();
+        const presetSmsText = content.smsMessage.trim();
+        const effectiveSmsText = presetSmsText || demoSmsBody.trim();
         const smsHref = `sms:${formatted.e164 || '+14155550194'}${
-          smsText ? `?body=${encodeURIComponent(smsText)}` : ''
+          effectiveSmsText ? `?body=${encodeURIComponent(effectiveSmsText)}` : ''
         }`;
 
         return (
@@ -1132,14 +1346,25 @@ export function PhonePreview({
             </div>
 
             <div className="flex-1 p-3.5 flex flex-col justify-end space-y-2.5">
-              {smsText ? (
+              {effectiveSmsText ? (
                 <div className="ml-auto max-w-[88%] rounded-2xl rounded-br-sm bg-[#111113] text-white px-3 py-2 text-[11.5px] leading-relaxed shadow-[0_2px_8px_rgba(0,0,0,0.08)] break-words">
-                  {smsText}
+                  {effectiveSmsText}
                 </div>
               ) : (
-                <div className="rounded-2xl border border-dashed border-[#D4D4D8] bg-white/80 px-3 py-3 text-center text-[11px] text-[#71717A] leading-relaxed">
-                  No pre-filled text — scanner types their own message
+                <div className="ml-auto max-w-[88%] rounded-2xl rounded-br-sm bg-[#E4E4E7]/80 text-[#52525B] px-3 py-2 text-[11px] leading-relaxed">
+                  Hi! I scanned your QR code and wanted to reach out.
                 </div>
+              )}
+
+              {!presetSmsText && (
+                <input
+                  type="text"
+                  value={demoSmsBody}
+                  onChange={(e) => setDemoSmsBody(e.target.value)}
+                  placeholder="Try typing a demo text..."
+                  aria-label="Demo text message"
+                  className="w-full h-8.5 px-3 rounded-full bg-white border border-[#E4E4E7] focus:border-[#111113]/40 text-[11px] text-[#111113] placeholder:text-[#A1A1AA] focus:outline-none transition-colors"
+                />
               )}
             </div>
 
@@ -1319,8 +1544,8 @@ export function PhonePreview({
   };
 
   return (
-    <div className="mx-auto w-full max-w-[264px] rounded-[42px] bg-[#141417] p-[8px] shadow-[0_22px_54px_rgba(0,0,0,0.18)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.7)] ring-1 ring-black/15 dark:ring-white/15">
-      <div className="w-full h-[440px] rounded-[34px] bg-white overflow-hidden flex flex-col relative">
+    <div className="mx-auto w-full max-w-[248px] sm:max-w-[264px] rounded-[38px] sm:rounded-[42px] bg-[#141417] p-[7px] sm:p-[8px] shadow-[0_22px_54px_rgba(0,0,0,0.18)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.7)] ring-1 ring-black/15 dark:ring-white/15">
+      <div className="w-full h-[396px] sm:h-[440px] rounded-[31px] sm:rounded-[34px] bg-white overflow-hidden flex flex-col relative">
         {/* Authentic iOS status bar with Dynamic Island, Signal, Wi-Fi & Battery */}
         <div className="h-9 px-5 pt-1 flex items-center justify-between text-[10.5px] font-semibold text-[#111113] shrink-0 select-none bg-white">
           <span className="tabular-nums tracking-tight">9:41</span>

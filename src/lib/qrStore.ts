@@ -16,11 +16,13 @@ import {
 } from 'firebase/firestore';
 import { DEFAULT_CONTENT, DEFAULT_DESIGN } from '../data/qrCatalog';
 import { QRContentData, QRDesignConfig, QRMode, QRTypeId, SavedQRItem } from '../types/qr';
-import { sanitizeSlug } from '../utils/qrPayload';
+import { finalizeSlug } from '../utils/qrPayload';
 import { db, handleFirestoreError, OperationType } from './firebase';
 
 const QR_COLLECTION = 'qrCodes';
 const USERS_COLLECTION = 'users';
+
+const inflightProfileSync = new Map<string, Promise<void>>();
 
 function toIsoString(val: unknown): string {
   if (val instanceof Timestamp) {
@@ -30,9 +32,25 @@ function toIsoString(val: unknown): string {
   return new Date().toISOString();
 }
 
+function stripUndefined<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => stripUndefined(item)) as unknown as T;
+  }
+  if (value !== null && typeof value === 'object') {
+    const clean: Record<string, unknown> = {};
+    for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
+      if (val !== undefined) {
+        clean[key] = stripUndefined(val);
+      }
+    }
+    return clean as T;
+  }
+  return value;
+}
+
 /**
  * Ensures content and design maps adhere strictly to Firestore blueprint size boundaries
- * (preventing oversized base64 images from breaking the 1MB Firestore document limit).
+ * (preventing oversized base64 images or undefined values from breaking Firestore writes).
  */
 function sanitizeContentForCloud(content: QRContentData): QRContentData {
   const safeAvatar =
@@ -49,7 +67,7 @@ function sanitizeContentForCloud(content: QRContentData): QRContentData {
     .slice(0, 6)
     .filter((img) => !img.dataUrl || img.dataUrl.length <= 120_000);
 
-  return {
+  return stripUndefined({
     ...content,
     linksAvatarDataUrl: safeAvatar,
     brandLogoDataUrl: safeBrandLogo,
@@ -57,7 +75,7 @@ function sanitizeContentForCloud(content: QRContentData): QRContentData {
     menuItems: (content.menuItems || []).slice(0, 30),
     formFields: (content.formFields || []).slice(0, 15),
     imagesItems: safeImages,
-  };
+  });
 }
 
 function sanitizeDesignForCloud(design: QRDesignConfig): QRDesignConfig {
@@ -65,12 +83,12 @@ function sanitizeDesignForCloud(design: QRDesignConfig): QRDesignConfig {
     design.customLogoDataUrl && design.customLogoDataUrl.length > 120_000
       ? null
       : design.customLogoDataUrl ?? null;
-  return {
+  return stripUndefined({
     ...design,
     customLogoDataUrl: safeLogo,
     logoPreset:
       design.logoPreset === 'custom' && !safeLogo ? 'none' : design.logoPreset,
-  };
+  });
 }
 
 function sanitizeId(raw: string): string {
@@ -78,35 +96,60 @@ function sanitizeId(raw: string): string {
 }
 
 export async function ensureUserProfile(user: User): Promise<void> {
-  const path = `${USERS_COLLECTION}/${user.uid}`;
-  const ref = doc(db, USERS_COLLECTION, user.uid);
-  const displayName = (user.displayName || 'QR Studio User').slice(0, 100);
-  const email = (user.email || '').slice(0, 200);
-  const photoURL = (user.photoURL || '').slice(0, 500);
+  const existingSync = inflightProfileSync.get(user.uid);
+  if (existingSync) {
+    return existingSync;
+  }
 
-  try {
-    const snap = await getDoc(ref);
-    if (!snap.exists()) {
-      await setDoc(ref, {
-        uid: user.uid,
-        displayName,
-        email,
-        photoURL,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    } else {
-      const data = snap.data();
-      if (data.displayName !== displayName || data.photoURL !== photoURL) {
-        await updateDoc(ref, {
-          displayName,
-          photoURL,
-          updatedAt: serverTimestamp(),
-        });
+  const syncPromise = (async () => {
+    const path = `${USERS_COLLECTION}/${user.uid}`;
+    const ref = doc(db, USERS_COLLECTION, user.uid);
+    const displayName = (user.displayName || 'QR Studio User').slice(0, 100);
+    const email = (user.email || '').slice(0, 200);
+    const photoURL = (user.photoURL || '').slice(0, 500);
+
+    try {
+      const snap = await getDoc(ref);
+      if (!snap.exists()) {
+        try {
+          await setDoc(ref, {
+            uid: user.uid,
+            displayName,
+            email,
+            photoURL,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        } catch (createErr) {
+          // Handle cross-tab create race gracefully: if another tab just created the doc,
+          // re-check and proceed instead of throwing a false permission error.
+          const retrySnap = await getDoc(ref).catch(() => null);
+          if (!retrySnap || !retrySnap.exists()) {
+            throw createErr;
+          }
+        }
+      } else {
+        const data = snap.data();
+        if (data.displayName !== displayName || data.photoURL !== photoURL) {
+          await updateDoc(ref, {
+            displayName,
+            photoURL,
+            updatedAt: serverTimestamp(),
+          });
+        }
       }
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, path);
     }
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, path);
+  })();
+
+  inflightProfileSync.set(user.uid, syncPromise);
+  try {
+    await syncPromise;
+  } finally {
+    if (inflightProfileSync.get(user.uid) === syncPromise) {
+      inflightProfileSync.delete(user.uid);
+    }
   }
 }
 
@@ -176,7 +219,7 @@ export async function createCloudQRCode(
   );
   const path = `${QR_COLLECTION}/${docId}`;
   const cleanName = (payload.name.trim() || 'Untitled QR').slice(0, 120);
-  const cleanSlug = (sanitizeSlug(payload.slug) || `qr-${Date.now().toString(36)}`).slice(
+  const cleanSlug = finalizeSlug(payload.slug || `qr-${Date.now().toString(36)}`).slice(
     0,
     64
   );
@@ -214,7 +257,7 @@ export async function updateCloudQRCode(
 ): Promise<void> {
   const path = `${QR_COLLECTION}/${qrId}`;
   const cleanName = (payload.name.trim() || 'Untitled QR').slice(0, 120);
-  const cleanSlug = (sanitizeSlug(payload.slug) || 'qr-link').slice(0, 64);
+  const cleanSlug = finalizeSlug(payload.slug || 'qr-link').slice(0, 64);
 
   try {
     await updateDoc(doc(db, QR_COLLECTION, qrId), {

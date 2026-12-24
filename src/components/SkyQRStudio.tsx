@@ -1,5 +1,6 @@
 import { ChangeEvent, FormEvent, useEffect, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Ban,
@@ -36,6 +37,7 @@ import {
   QRTypeId,
 } from '../types/qr';
 import { PRESET_LOGOS, getPresetLogoDataUrl } from '../data/qrCatalog';
+import { evaluateQRScannability } from '../utils/qrContrast';
 import { formatInternationalPhone } from '../utils/qrPayload';
 import { WhatsAppIcon } from './BrandIcons';
 import { CountryCodeSelect } from './CountryCodeSelect';
@@ -144,12 +146,12 @@ const FREE_STYLE_THEMES: FreeStyleTheme[] = [
   {
     id: 'emerald',
     label: 'Emerald',
-    preview: 'linear-gradient(135deg, #047857, #10B981)',
+    preview: 'linear-gradient(135deg, #065F46, #059669)',
     patch: {
-      fgColor: '#047857',
-      fgColorSecondary: '#10B981',
-      eyeColor: '#065F46',
-      frameColor: '#047857',
+      fgColor: '#065F46',
+      fgColorSecondary: '#059669',
+      eyeColor: '#064E3B',
+      frameColor: '#065F46',
       bgColor: '#FFFFFF',
       useGradient: true,
       customEyeColor: true,
@@ -584,6 +586,35 @@ export function SkyQRStudio({
     });
   };
 
+  const scannability = evaluateQRScannability(design);
+
+  const handleFixContrast = () => {
+    if (scannability.canSwap) {
+      const nextFg = design.bgColor.toUpperCase();
+      const nextBg = design.fgColor.toUpperCase();
+      onChangeDesign({
+        fgColor: nextFg,
+        eyeColor: nextFg,
+        frameColor: nextFg,
+        bgColor: nextBg,
+        customEyeColor: false,
+      });
+      onNotify?.('Swapped to high-contrast scannable colors');
+      return;
+    }
+
+    onChangeDesign({
+      fgColor: '#111113',
+      fgColorSecondary: '#3F3F46',
+      eyeColor: '#111113',
+      frameColor: '#111113',
+      bgColor: '#FFFFFF',
+      useGradient: false,
+      customEyeColor: false,
+    });
+    onNotify?.('Reset to high-contrast scannable colors');
+  };
+
   const handleQuickHexChange = (raw: string) => {
     const formatted = raw.startsWith('#') ? raw : raw ? `#${raw}` : '';
     setQuickHex(formatted.slice(0, 7).toUpperCase());
@@ -870,7 +901,7 @@ export function SkyQRStudio({
           {/* Authentic macOS Window Titlebar */}
           <div className="h-11 px-3 sm:px-4 border-b border-zinc-100 dark:border-white/[0.07] bg-zinc-50/75 dark:bg-white/[0.02] flex items-center justify-between gap-2">
             {/* macOS Traffic Lights */}
-            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0" aria-hidden="true">
+            <div className="hidden min-[360px]:flex items-center gap-1 sm:gap-1.5 shrink-0" aria-hidden="true">
               <span className="w-2.5 h-2.5 rounded-full bg-[#FF5F56] ring-1 ring-black/10" />
               <span className="w-2.5 h-2.5 rounded-full bg-[#FFBD2E] ring-1 ring-black/10" />
               <span className="w-2.5 h-2.5 rounded-full bg-[#27C93F] ring-1 ring-black/10" />
@@ -950,6 +981,47 @@ export function SkyQRStudio({
                   <Lock className="w-2.5 h-2.5 shrink-0 opacity-70" />
                   <span className="truncate max-w-[220px] sm:max-w-[260px]">{addressSummary}</span>
                 </div>
+
+                {/* Live Scannability Warning when colors have low contrast or are inverted */}
+                {scannability.severity !== 'ok' && (
+                  <div
+                    role="alert"
+                    className={`w-full mt-0.5 px-3 py-2 rounded-2xl border flex flex-col min-[380px]:flex-row min-[380px]:items-center justify-between gap-2 text-left amicro-dropdown-in ${
+                      scannability.severity === 'danger'
+                        ? 'bg-rose-50/90 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/25 text-rose-900 dark:text-rose-200'
+                        : 'bg-amber-50/90 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/25 text-amber-950 dark:text-amber-200'
+                    }`}
+                  >
+                    <div className="flex items-start gap-2 min-w-0">
+                      <AlertTriangle
+                        className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${
+                          scannability.severity === 'danger'
+                            ? 'text-rose-600 dark:text-rose-400'
+                            : 'text-amber-600 dark:text-amber-400'
+                        }`}
+                      />
+                      <div className="min-w-0">
+                        <div className="text-[11.5px] font-semibold leading-tight">
+                          {scannability.title}
+                        </div>
+                        <p className="text-[10.5px] opacity-85 leading-snug mt-0.5">
+                          {scannability.message}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleFixContrast}
+                      className={`self-end min-[380px]:self-auto h-7 px-2.5 rounded-full text-[11px] font-semibold shrink-0 transition-colors cursor-pointer whitespace-nowrap ${
+                        scannability.severity === 'danger'
+                          ? 'bg-rose-600 hover:bg-rose-700 text-white'
+                          : 'bg-amber-600 hover:bg-amber-700 text-white'
+                      }`}
+                    >
+                      {scannability.canSwap ? 'Swap' : 'Auto-fix'}
+                    </button>
+                  </div>
+                )}
               </div>
             ) : (
               /* Clean Architectural Idle / Guided Stage */
@@ -1086,105 +1158,115 @@ export function SkyQRStudio({
         {/* 3. Interactive Guided Stadium-Pill Command Bar */}
         <form onSubmit={handleSubmit} noValidate className="w-full space-y-3">
           {/* Guided Step Breadcrumb + Progress Dots (Hidden once generated & up to date) */}
-          {!isUpToDate && (
-            <div className="flex flex-wrap items-center justify-between gap-2 px-2">
-              <div className="inline-flex items-center gap-2 text-[12px]">
-                {stage !== 'step1' ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (stage === 'logo-pick') setStage('logo-ask');
-                      else if (stage === 'logo-ask')
-                        setStage(isMultiStepType ? 'step2' : 'step1');
-                      else setStage('step1');
-                    }}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white dark:bg-[#121215] border border-zinc-200 dark:border-white/[0.1] text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white font-semibold transition-colors cursor-pointer max-w-[220px]"
+          {!isUpToDate && (() => {
+            const stepSecondaryLabel =
+              stage === 'step2'
+                ? selectedType === 'wifi'
+                  ? '2. Password'
+                  : selectedType === 'whatsapp'
+                    ? '2. Greeting (optional)'
+                    : selectedType === 'sms'
+                      ? '2. Text message (optional)'
+                      : '2. Subject & message (optional)'
+                : stage === 'logo-ask'
+                  ? 'Center logo?'
+                  : stage === 'logo-pick'
+                    ? 'Choose logo'
+                    : null;
+
+            return (
+              <div className="w-full space-y-1.5 px-1">
+                <div className="flex items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2 min-w-0 flex-1 text-[12px]">
+                    {stage !== 'step1' ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (stage === 'logo-pick') setStage('logo-ask');
+                          else if (stage === 'logo-ask')
+                            setStage(isMultiStepType ? 'step2' : 'step1');
+                          else setStage('step1');
+                        }}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white dark:bg-[#121215] border border-zinc-200 dark:border-white/[0.1] text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white font-semibold transition-colors cursor-pointer max-w-[220px] sm:max-w-[235px] min-w-0"
+                      >
+                        <ArrowLeft className="w-3 h-3 shrink-0" />
+                        <span className="truncate">
+                          {stage === 'logo-pick'
+                            ? 'Back'
+                            : stage === 'logo-ask'
+                              ? addressSummary
+                              : selectedType === 'wifi'
+                                ? content.wifiSsid || 'WiFi Name'
+                                : selectedType === 'whatsapp'
+                                  ? formatInternationalPhone(
+                                      content.whatsappCountryCode,
+                                      content.whatsappPhone
+                                    ).display || 'WhatsApp'
+                                  : selectedType === 'sms'
+                                    ? formatInternationalPhone(
+                                        content.smsCountryCode || '+1',
+                                        content.smsPhone
+                                      ).display || 'Recipient'
+                                    : content.emailTo || 'Email'}
+                        </span>
+                      </button>
+                    ) : (
+                      <span className="font-semibold text-zinc-600 dark:text-zinc-400 truncate">
+                        {selectedType === 'wifi'
+                          ? '1. WiFi network name'
+                          : selectedType === 'whatsapp'
+                            ? '1. WhatsApp number'
+                            : selectedType === 'sms'
+                              ? '1. Recipient phone number'
+                              : selectedType === 'email'
+                                ? '1. Recipient email'
+                                : selectedType === 'phone'
+                                  ? '1. Phone number'
+                                  : '1. Enter your link'}
+                      </span>
+                    )}
+
+                    {stepSecondaryLabel && (
+                      <span className="hidden sm:inline text-zinc-400 dark:text-zinc-500 font-medium truncate">
+                        {stepSecondaryLabel}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Clean Progress Dots — always aligned neatly on the right */}
+                  <div
+                    className="inline-flex items-center gap-1.5 shrink-0"
+                    aria-label={`Step ${activeStepNumber} of ${totalSteps}`}
                   >
-                    <ArrowLeft className="w-3 h-3 shrink-0" />
-                    <span className="truncate">
-                      {stage === 'logo-pick'
-                        ? 'Back'
-                        : stage === 'logo-ask'
-                          ? addressSummary
-                          : selectedType === 'wifi'
-                            ? content.wifiSsid || 'WiFi Name'
-                            : selectedType === 'whatsapp'
-                              ? formatInternationalPhone(
-                                  content.whatsappCountryCode,
-                                  content.whatsappPhone
-                                ).display || 'WhatsApp'
-                              : selectedType === 'sms'
-                                ? formatInternationalPhone(
-                                    content.smsCountryCode || '+1',
-                                    content.smsPhone
-                                  ).display || 'Recipient'
-                                : content.emailTo || 'Email'}
-                    </span>
-                  </button>
-                ) : (
-                  <span className="font-semibold text-zinc-600 dark:text-zinc-400">
-                    {selectedType === 'wifi'
-                      ? '1. WiFi network name'
-                      : selectedType === 'whatsapp'
-                        ? '1. WhatsApp number'
-                        : selectedType === 'sms'
-                          ? '1. Recipient phone number'
-                          : selectedType === 'email'
-                            ? '1. Recipient email'
-                            : selectedType === 'phone'
-                              ? '1. Phone number'
-                              : '1. Enter your link'}
-                  </span>
-                )}
+                    {Array.from({ length: totalSteps }).map((_, idx) => {
+                      const stepNum = idx + 1;
+                      const isCurrent = stepNum === activeStepNumber;
+                      const isPast = stepNum < activeStepNumber;
+                      return (
+                        <span
+                          key={stepNum}
+                          className={`h-1.5 rounded-full transition-all ${
+                            isCurrent
+                              ? 'w-5 bg-[#111113] dark:bg-white'
+                              : isPast
+                                ? 'w-1.5 bg-zinc-400 dark:bg-zinc-500'
+                                : 'w-1.5 bg-zinc-200 dark:bg-white/15'
+                          }`}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
 
-                {stage === 'step2' && (
-                  <span className="text-zinc-400 dark:text-zinc-500 font-medium">
-                    {selectedType === 'wifi'
-                      ? '2. Password'
-                      : selectedType === 'whatsapp'
-                        ? '2. Greeting (optional)'
-                        : selectedType === 'sms'
-                          ? '2. Text message (optional)'
-                          : '2. Subject & message (optional)'}
-                  </span>
-                )}
-                {stage === 'logo-ask' && (
-                  <span className="text-zinc-400 dark:text-zinc-500 font-medium">
-                    Center logo?
-                  </span>
-                )}
-                {stage === 'logo-pick' && (
-                  <span className="text-zinc-400 dark:text-zinc-500 font-medium">
-                    Choose logo
-                  </span>
+                {/* Mobile step label on its own clean single line */}
+                {stepSecondaryLabel && (
+                  <div className="sm:hidden px-1 text-[12px] font-medium text-zinc-500 dark:text-zinc-400">
+                    {stepSecondaryLabel}
+                  </div>
                 )}
               </div>
-
-              {/* Clean Progress Dots */}
-              <div
-                className="inline-flex items-center gap-1.5"
-                aria-label={`Step ${activeStepNumber} of ${totalSteps}`}
-              >
-                {Array.from({ length: totalSteps }).map((_, idx) => {
-                  const stepNum = idx + 1;
-                  const isCurrent = stepNum === activeStepNumber;
-                  const isPast = stepNum < activeStepNumber;
-                  return (
-                    <span
-                      key={stepNum}
-                      className={`h-1.5 rounded-full transition-all ${
-                        isCurrent
-                          ? 'w-5 bg-[#111113] dark:bg-white'
-                          : isPast
-                            ? 'w-1.5 bg-zinc-400 dark:bg-zinc-500'
-                            : 'w-1.5 bg-zinc-200 dark:bg-white/15'
-                      }`}
-                    />
-                  );
-                })}
-              </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* STAGE A: Interactive Boolean Question ("Wanna add a logo?") */}
           {!isUpToDate && stage === 'logo-ask' ? (
@@ -1308,28 +1390,44 @@ export function SkyQRStudio({
             </div>
           ) : (
             /* STAGE C: Lush Full-Capsule Input + Primary CTA / Download Row */
-            <div className="w-full flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
-              <div className="w-full sm:flex-1 h-13 sm:h-14 px-4 sm:px-5.5 rounded-full bg-white dark:bg-[#121215] border border-zinc-200/95 dark:border-white/[0.11] shadow-[0_6px_24px_rgba(0,0,0,0.04)] dark:shadow-[0_10px_32px_rgba(0,0,0,0.45)] flex items-center gap-2 sm:gap-2.5 focus-within:border-zinc-900 dark:focus-within:border-white/40 transition-all min-w-0 shrink-0">
+            <div className="w-full flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
+              <div className="order-1 w-full sm:flex-1 h-13 sm:h-14 px-4 sm:px-5.5 rounded-full bg-white dark:bg-[#121215] border border-zinc-200/95 dark:border-white/[0.11] shadow-[0_6px_24px_rgba(0,0,0,0.04)] dark:shadow-[0_10px_32px_rgba(0,0,0,0.45)] flex items-center gap-2 sm:gap-2.5 focus-within:border-zinc-900 dark:focus-within:border-white/40 transition-all min-w-0 shrink-0">
                 {renderInputControl()}
               </div>
+
+              {/* Optional Email Body Composer — sits directly under Subject on mobile (above Next), and full-width row below on desktop */}
+              {selectedType === 'email' && stage === 'step2' && (
+                <div className="order-2 sm:order-3 w-full sm:basis-full rounded-[22px] bg-white dark:bg-[#121215] border border-zinc-200/95 dark:border-white/[0.11] shadow-[0_6px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.4)] px-4 py-3 focus-within:border-zinc-900 dark:focus-within:border-white/40 transition-colors amicro-dropdown-in">
+                  <textarea
+                    rows={2}
+                    value={content.emailBody}
+                    onChange={(e) =>
+                      onChangeContent({ emailBody: e.target.value })
+                    }
+                    placeholder="Write a pre-filled message (optional — leave blank so people compose their own)"
+                    aria-label="Email message body"
+                    className="w-full bg-transparent resize-none text-[14px] font-medium leading-relaxed text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none"
+                  />
+                </div>
+              )}
 
               {!isUpToDate ? (
                 <button
                   type="submit"
-                  className="h-14 px-8 rounded-full bg-[#111113] dark:bg-white text-white dark:text-[#09090B] hover:opacity-92 active:scale-[0.985] text-[15px] font-semibold inline-flex items-center justify-center gap-2 shadow-[0_8px_24px_rgba(0,0,0,0.14)] dark:shadow-[0_8px_24px_rgba(255,255,255,0.08)] transition-all cursor-pointer whitespace-nowrap shrink-0"
+                  className="order-3 sm:order-2 h-13 sm:h-14 px-8 rounded-full bg-[#111113] dark:bg-white text-white dark:text-[#09090B] hover:opacity-92 active:scale-[0.985] text-[15px] font-semibold inline-flex items-center justify-center gap-2 shadow-[0_8px_24px_rgba(0,0,0,0.14)] dark:shadow-[0_8px_24px_rgba(255,255,255,0.08)] transition-all cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <span>{hasGenerated ? 'Update' : 'Next'}</span>
                   <ArrowRight className="w-4 h-4" strokeWidth={2.3} />
                 </button>
               ) : (
-                <div className="flex items-center gap-2.5 shrink-0 amicro-dropdown-in">
+                <div className="order-3 sm:order-2 flex items-center gap-2 sm:gap-2.5 shrink-0 amicro-dropdown-in">
                   <button
                     type="button"
                     disabled={exportingFormat !== null}
                     onClick={() => onRequestDownload('png')}
-                    className="flex-1 sm:flex-none h-14 px-7 rounded-full bg-[#111113] dark:bg-white text-white dark:text-[#09090B] hover:opacity-92 active:scale-[0.985] text-[14.5px] font-semibold inline-flex items-center justify-center gap-2 shadow-[0_8px_24px_rgba(0,0,0,0.16)] dark:shadow-[0_8px_24px_rgba(255,255,255,0.08)] disabled:opacity-60 transition-all cursor-pointer whitespace-nowrap"
+                    className="flex-1 sm:flex-none h-13 sm:h-14 px-5 sm:px-7 rounded-full bg-[#111113] dark:bg-white text-white dark:text-[#09090B] hover:opacity-92 active:scale-[0.985] text-[14px] sm:text-[14.5px] font-semibold inline-flex items-center justify-center gap-2 shadow-[0_8px_24px_rgba(0,0,0,0.16)] dark:shadow-[0_8px_24px_rgba(255,255,255,0.08)] disabled:opacity-60 transition-all cursor-pointer whitespace-nowrap"
                   >
-                    <Download className="w-4 h-4" strokeWidth={2.2} />
+                    <Download className="w-4 h-4 shrink-0" strokeWidth={2.2} />
                     <span>{exportingFormat === 'png' ? 'Saving...' : 'Download'}</span>
                   </button>
 
@@ -1338,7 +1436,7 @@ export function SkyQRStudio({
                     disabled={exportingFormat !== null}
                     onClick={() => onRequestDownload('svg')}
                     title="Download Vector SVG"
-                    className="h-14 px-5 rounded-full bg-white dark:bg-[#121215] border border-zinc-200/95 dark:border-white/[0.11] text-zinc-800 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-white/[0.08] dark:hover:text-white text-[13.5px] font-semibold inline-flex items-center justify-center disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap shadow-[0_4px_16px_rgba(0,0,0,0.04)] dark:shadow-none"
+                    className="h-13 sm:h-14 px-4 sm:px-5 rounded-full bg-white dark:bg-[#121215] border border-zinc-200/95 dark:border-white/[0.11] text-zinc-800 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-white/[0.08] dark:hover:text-white text-[13px] sm:text-[13.5px] font-semibold inline-flex items-center justify-center disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap shadow-[0_4px_16px_rgba(0,0,0,0.04)] dark:shadow-none"
                   >
                     <span>{exportingFormat === 'svg' ? '...' : 'SVG'}</span>
                   </button>
@@ -1387,20 +1485,6 @@ export function SkyQRStudio({
               >
                 {content.wifiHidden ? 'Hidden: On' : 'Hidden Network'}
               </button>
-            </div>
-          )}
-
-          {/* Optional Email Body Composer — shown on Step 2 of Email */}
-          {selectedType === 'email' && stage === 'step2' && (
-            <div className="w-full rounded-[22px] bg-white dark:bg-[#121215] border border-zinc-200/95 dark:border-white/[0.11] shadow-[0_6px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.4)] px-4 py-3 focus-within:border-zinc-900 dark:focus-within:border-white/40 transition-colors amicro-dropdown-in">
-              <textarea
-                rows={2}
-                value={content.emailBody}
-                onChange={(e) => onChangeContent({ emailBody: e.target.value })}
-                placeholder="Write a pre-filled message (optional — leave blank so people compose their own)"
-                aria-label="Email message body"
-                className="w-full bg-transparent resize-none text-[14px] font-medium leading-relaxed text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none"
-              />
             </div>
           )}
 
@@ -1674,6 +1758,42 @@ export function SkyQRStudio({
                   onChange={(hex) => onChangeDesign({ bgColor: hex })}
                   onReset={() => onChangeDesign({ bgColor: '#FFFFFF' })}
                 />
+              )}
+
+              {scannability.severity !== 'ok' && (
+                <div
+                  role="alert"
+                  className={`p-2.5 rounded-xl border flex items-start gap-2 ${
+                    scannability.severity === 'danger'
+                      ? 'bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/25 text-rose-900 dark:text-rose-200'
+                      : 'bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/25 text-amber-950 dark:text-amber-200'
+                  }`}
+                >
+                  <AlertTriangle
+                    className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${
+                      scannability.severity === 'danger'
+                        ? 'text-rose-600 dark:text-rose-400'
+                        : 'text-amber-600 dark:text-amber-400'
+                    }`}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[11.5px] font-semibold leading-tight">
+                      {scannability.title}
+                    </div>
+                    <p className="text-[11px] opacity-85 leading-snug mt-0.5">
+                      {scannability.message}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleFixContrast}
+                      className="mt-1.5 text-[11px] font-semibold underline underline-offset-2 cursor-pointer"
+                    >
+                      {scannability.canSwap
+                        ? 'Swap foreground & background'
+                        : 'Reset to high-contrast ink'}
+                    </button>
+                  </div>
+                </div>
               )}
             </div>
 

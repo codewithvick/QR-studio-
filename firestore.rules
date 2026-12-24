@@ -79,9 +79,9 @@ service cloud.firestore {
         && data.slug.size() <= 64
         && data.slug.matches('^[a-z0-9_\\-]+$')
         && data.content is map
-        && data.content.keys().size() <= 80
+        && data.content.keys().size() <= 150
         && data.design is map
-        && data.design.keys().size() <= 30
+        && data.design.keys().size() <= 40
         && data.scans is int
         && data.scans >= 0
         && data.active is bool

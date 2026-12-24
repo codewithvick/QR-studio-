@@ -69,6 +69,7 @@ const INITIAL_SKY_DESIGN: QRDesignConfig = {
 const INITIAL_CLEAN_CONTENT: QRContentData = {
   ...DEFAULT_CONTENT,
   websiteUrl: '',
+  websiteTitle: '',
   whatsappCountryCode: '+1',
   whatsappPhone: '',
   whatsappMessage: '',
@@ -302,8 +303,8 @@ export default function App() {
       flashStatus('Enter a phone number first');
       return;
     }
-    if (selectedType === 'sms' && !content.smsMessage.trim()) {
-      flashStatus('Type a message first');
+    if (selectedType === 'sms' && !content.smsPhone.trim()) {
+      flashStatus('Enter a recipient phone number first');
       return;
     }
 
@@ -443,12 +444,20 @@ export default function App() {
         await downloadQRAsPng(payload, design, filenameBase, 2048);
       }
 
-      await saveStudioDraftToCloud(targetUser);
-      flashStatus(
-        format === 'svg'
-          ? 'Downloaded SVG & saved to My QRs'
-          : 'Downloaded PNG & saved to My QRs'
-      );
+      try {
+        await saveStudioDraftToCloud(targetUser);
+        flashStatus(
+          format === 'svg'
+            ? 'Downloaded SVG & saved to My QRs'
+            : 'Downloaded PNG & saved to My QRs'
+        );
+      } catch {
+        flashStatus(
+          format === 'svg'
+            ? 'Downloaded SVG (cloud save will retry next time)'
+            : 'Downloaded PNG (cloud save will retry next time)'
+        );
+      }
     } finally {
       setExportingFormat(null);
     }
@@ -615,7 +624,7 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen w-full overflow-x-clip flex flex-col studio-canvas text-[#111113] dark:text-white transition-colors duration-200">
+    <div className="min-h-[100dvh] w-full overflow-x-clip flex flex-col studio-canvas text-[#111113] dark:text-white transition-colors duration-200">
       {/* Floating Status Toast */}
       {statusMessage && (
         <div
