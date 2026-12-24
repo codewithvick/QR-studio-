@@ -140,7 +140,7 @@ export default function App() {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [folderModalOpen, setFolderModalOpen] = useState(false);
   const parsePathRoute = (path: string): '/' | '/kilolo' | '/promo' => {
-    const clean = path.replace(/\/+$/, '');
+    const clean = path.toLowerCase().replace(/\/+$/, '');
     if (clean === '/kilolo') return '/kilolo';
     if (clean === '/promo') return '/promo';
     return '/';
