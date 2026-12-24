@@ -1,0 +1,1162 @@
+import { useState } from 'react';
+import {
+  ArrowUpRight,
+  Calendar,
+  Check,
+  ChevronRight,
+  Clock,
+  Copy,
+  FileText,
+  Globe,
+  Info,
+  Lock,
+  Mail,
+  MapPin,
+  Pause,
+  Phone,
+  Play,
+  Star,
+  UserPlus,
+  Wifi,
+} from 'lucide-react';
+import { QRContentData, QRTypeId } from '../types/qr';
+import { getMonogramInitials } from '../utils/qrPayload';
+import { WhatsAppIcon } from './BrandIcons';
+import { getCountryByDialCode } from './CountryCodeSelect';
+
+interface PhonePreviewProps {
+  type: QRTypeId;
+  content: QRContentData;
+  isPaused?: boolean;
+  slug?: string;
+}
+
+export function PhonePreview({
+  type,
+  content,
+  isPaused = false,
+  slug,
+}: PhonePreviewProps) {
+  const [rating, setRating] = useState(5);
+  const [copiedCode, setCopiedCode] = useState(false);
+  const [wifiJoined, setWifiJoined] = useState(false);
+  const [audioPlaying, setAudioPlaying] = useState(false);
+  const [formSubmitted, setFormSubmitted] = useState(false);
+  const [tappedLinkId, setTappedLinkId] = useState<string | null>(null);
+
+  const accent = content.accentColor || '#111111';
+
+  const getHostname = (url: string) => {
+    try {
+      const normalized = /^https?:\/\//i.test(url) ? url : `https://${url}`;
+      return new URL(normalized).hostname.replace(/^www\./, '');
+    } catch {
+      return 'yourdomain.com';
+    }
+  };
+
+  const renderScreenBody = () => {
+    if (isPaused) {
+      return (
+        <div className="h-full flex flex-col items-center justify-center text-center px-5 py-8">
+          <div className="w-11 h-11 rounded-2xl bg-[#F4F4F5] flex items-center justify-center mb-3.5 text-[#18181B]">
+            <Pause className="w-5 h-5" />
+          </div>
+          <h3 className="text-[16px] font-semibold tracking-[-0.02em] text-[#111111]">
+            QR Code Paused
+          </h3>
+          <p className="mt-1.5 text-[12px] leading-relaxed text-[#71717A]">
+            This QR code is currently paused. Resume it anytime from My QR Codes.
+          </p>
+        </div>
+      );
+    }
+
+    switch (type) {
+      case 'website':
+        return (
+          <div className="flex flex-col h-full">
+            <div className="px-3.5 pt-1.5 pb-2.5 border-b border-[#F4F4F5]">
+              <div className="flex items-center justify-center gap-1.5 h-7 rounded-full bg-[#F4F4F5] px-3 text-[10.5px] text-[#52525B] truncate">
+                <Lock className="w-3 h-3 text-[#71717A] shrink-0" />
+                <span className="truncate font-mono">
+                  {getHostname(content.websiteUrl)}
+                </span>
+              </div>
+            </div>
+            <div className="flex-1 px-4 py-5 flex flex-col justify-between">
+              <div className="space-y-3.5">
+                {content.brandLogoDataUrl ? (
+                  <img
+                    src={content.brandLogoDataUrl}
+                    alt="Brand logo"
+                    className="w-11 h-11 rounded-2xl object-contain bg-white p-1 border border-[#E5E7EB]"
+                  />
+                ) : (
+                  <div className="w-10 h-10 rounded-2xl bg-[#111111] text-white flex items-center justify-center text-[14px] font-semibold">
+                    {getHostname(content.websiteUrl).slice(0, 1).toUpperCase()}
+                  </div>
+                )}
+                <div>
+                  <h3 className="text-[16.5px] font-semibold leading-tight tracking-[-0.02em] text-[#111111]">
+                    {content.websiteTitle || 'Website Destination'}
+                  </h3>
+                  <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#71717A] break-all">
+                    {content.websiteUrl || 'https://yourdomain.com'}
+                  </p>
+                </div>
+                <div className="p-3 rounded-2xl bg-[#F8F8FA] border border-[#F0F0F3] space-y-2">
+                  <div className="h-2 w-3/4 rounded-full bg-[#E4E4E7]" />
+                  <div className="h-2 w-full rounded-full bg-[#EFEFF2]" />
+                  <div className="h-2 w-2/3 rounded-full bg-[#EFEFF2]" />
+                </div>
+              </div>
+              <div className="pt-3">
+                <div className="w-full h-10 rounded-full bg-[#18181B] text-white text-[12.5px] font-medium flex items-center justify-center gap-1.5">
+                  Open Website
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+
+      case 'wifi':
+        return (
+          <div className="flex flex-col justify-between h-full px-4 py-5 text-center">
+            <div className="space-y-3.5 pt-1">
+              <div className="mx-auto w-12 h-12 rounded-2xl bg-[#EFF6FF] text-[#1D4ED8] flex items-center justify-center">
+                <Wifi className="w-6 h-6" strokeWidth={1.75} />
+              </div>
+              <div>
+                <h3 className="text-[16.5px] font-semibold tracking-[-0.02em] text-[#111111]">
+                  Join Wi-Fi Network
+                </h3>
+                <p className="mt-0.5 text-[11.5px] text-[#71717A]">
+                  Instant connection via camera scan
+                </p>
+              </div>
+              <div className="text-left space-y-1.5 pt-1">
+                <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#F5F5F7]">
+                  <span className="text-[11px] text-[#71717A]">Network</span>
+                  <span className="text-[12px] font-semibold text-[#111111] truncate max-w-[135px]">
+                    {content.wifiSsid || 'Guest-WiFi'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#F5F5F7]">
+                  <span className="text-[11px] text-[#71717A]">Security</span>
+                  <span className="text-[11.5px] font-mono text-[#111111]">
+                    {content.wifiEncryption === 'nopass'
+                      ? 'Open'
+                      : content.wifiEncryption === 'WPA'
+                        ? 'WPA / WPA2'
+                        : 'WEP'}
+                  </span>
+                </div>
+                {content.wifiEncryption !== 'nopass' && (
+                  <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#F5F5F7]">
+                    <span className="text-[11px] text-[#71717A]">Password</span>
+                    <span className="text-[11.5px] font-mono text-[#111111]">
+                      {'•'.repeat(Math.min(12, Math.max(6, content.wifiPassword.length)))}
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setWifiJoined((v) => !v)}
+              className="w-full h-10 rounded-full bg-[#18181B] text-white text-[12.5px] font-medium flex items-center justify-center gap-1.5 hover:opacity-90 active:scale-[0.98] transition-all cursor-pointer"
+            >
+              {wifiJoined ? (
+                <>
+                  <Check className="w-4 h-4 text-[#4ADE80]" /> Connected
+                </>
+              ) : (
+                'Join Network'
+              )}
+            </button>
+          </div>
+        );
+
+      case 'whatsapp':
+        return (
+          <div className="flex flex-col h-full bg-[#F5F5F2]">
+            <div className="px-3.5 py-2.5 bg-white border-b border-[#EFEFEF] flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-full bg-[#25D366] text-white flex items-center justify-center shrink-0 shadow-xs">
+                <WhatsAppIcon className="w-4.5 h-4.5" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-[12px] font-semibold text-[#111111] truncate">
+                  {content.whatsappCountryCode} {content.whatsappPhone || '415 555 0194'}
+                </div>
+                <div className="text-[10px] font-medium text-[#16A34A]">
+                  WhatsApp Direct
+                </div>
+              </div>
+            </div>
+            <div className="flex-1 p-3.5 flex flex-col justify-end space-y-2.5">
+              <div className="self-start max-w-[85%] rounded-2xl rounded-tl-sm bg-white px-3 py-2 text-[11.5px] text-[#3F3F46] shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+                Welcome! Tap below to open this chat in WhatsApp.
+              </div>
+              <div className="self-end max-w-[88%] rounded-2xl rounded-tr-sm bg-[#DCFCE7] px-3 py-2 text-[11.5px] leading-relaxed text-[#14532D] shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+                {content.whatsappMessage || 'Hi! I scanned your QR code.'}
+                <div className="mt-1 text-right text-[9px] text-[#15803D]/75 font-mono">
+                  9:41 AM
+                </div>
+              </div>
+            </div>
+            <div className="p-3 bg-white border-t border-[#EFEFEF]">
+              <div className="w-full h-10 pl-4 pr-1 rounded-full bg-[#111111] text-white text-[12px] font-medium flex items-center justify-between">
+                <span>Open in WhatsApp</span>
+                <span className="w-8 h-8 rounded-full bg-[#25D366] text-white flex items-center justify-center shrink-0">
+                  <WhatsAppIcon className="w-4 h-4" />
+                </span>
+              </div>
+            </div>
+          </div>
+        );
+
+      case 'vcard': {
+        const initials = getMonogramInitials(content.vcardFullName || 'AM');
+        return (
+          <div className="flex flex-col justify-between h-full px-4 py-4">
+            <div className="space-y-3">
+              <div className="text-center pt-0.5">
+                {content.brandLogoDataUrl ? (
+                  <img
+                    src={content.brandLogoDataUrl}
+                    alt={content.vcardFullName || 'Brand logo'}
+                    className="mx-auto w-12 h-12 rounded-full object-contain bg-white p-1 border border-[#E5E7EB] mb-2.5"
+                  />
+                ) : (
+                  <div
+                    className="mx-auto w-12 h-12 rounded-full text-white flex items-center justify-center text-[15px] font-semibold mb-2.5"
+                    style={{ backgroundColor: accent }}
+                  >
+                    {initials}
+                  </div>
+                )}
+                <h3 className="text-[16px] font-semibold tracking-[-0.02em] text-[#111111]">
+                  {content.vcardFullName || 'Full Name'}
+                </h3>
+                <p className="text-[11.5px] text-[#71717A] mt-0.5">
+                  {[content.vcardRole, content.vcardCompany].filter(Boolean).join(' · ')}
+                </p>
+              </div>
+
+              {content.vcardBio && (
+                <p className="text-[11px] leading-snug text-center text-[#52525B] px-1 line-clamp-2">
+                  {content.vcardBio}
+                </p>
+              )}
+
+              <div className="space-y-1.5">
+                {content.vcardPhone && (
+                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#F5F5F7] text-[11.5px] text-[#18181B]">
+                    <Phone className="w-3.5 h-3.5 text-[#71717A] shrink-0" />
+                    <span className="truncate">{content.vcardPhone}</span>
+                  </div>
+                )}
+                {content.vcardEmail && (
+                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#F5F5F7] text-[11.5px] text-[#18181B]">
+                    <Mail className="w-3.5 h-3.5 text-[#71717A] shrink-0" />
+                    <span className="truncate">{content.vcardEmail}</span>
+                  </div>
+                )}
+                {content.vcardWebsite && (
+                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#F5F5F7] text-[11.5px] text-[#18181B]">
+                    <Globe className="w-3.5 h-3.5 text-[#71717A] shrink-0" />
+                    <span className="truncate">{getHostname(content.vcardWebsite)}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="pt-2.5">
+              <div
+                className="w-full h-10 rounded-full text-white text-[12.5px] font-medium flex items-center justify-center gap-1.5"
+                style={{ backgroundColor: accent }}
+              >
+                <UserPlus className="w-3.5 h-3.5" />
+                Save Contact
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      case 'links': {
+        const initials = getMonogramInitials(content.linksTitle || 'NS');
+        return (
+          <div className="px-3.5 py-3.5 space-y-3">
+            {/* Compact Profile Header so avatar, title, handle, bio & 4+ links fit cleanly */}
+            <div className="text-center space-y-1">
+              {content.linksAvatarMode === 'image' && content.linksAvatarDataUrl ? (
+                <img
+                  src={content.linksAvatarDataUrl}
+                  alt={content.linksTitle || 'Profile avatar'}
+                  className="mx-auto w-11 h-11 rounded-2xl object-cover border border-[#E5E7EB]"
+                />
+              ) : (
+                <div
+                  className="mx-auto w-11 h-11 rounded-2xl text-white flex items-center justify-center text-[13.5px] font-semibold tracking-tight shadow-xs"
+                  style={{ backgroundColor: accent }}
+                >
+                  {initials}
+                </div>
+              )}
+              <div className="pt-0.5">
+                <h3 className="text-[15px] font-semibold tracking-[-0.02em] text-[#111111] leading-tight">
+                  {content.linksTitle || 'Link-in-Bio'}
+                </h3>
+                {content.linksHandle && (
+                  <div className="text-[10.5px] font-mono text-[#71717A] mt-0.5">
+                    {content.linksHandle}
+                  </div>
+                )}
+              </div>
+              {content.linksSubtitle && (
+                <p className="text-[11px] text-[#71717A] leading-[1.35] px-1.5 line-clamp-2">
+                  {content.linksSubtitle}
+                </p>
+              )}
+            </div>
+
+            {/* Interactive Link Cards */}
+            <div className="space-y-1.5">
+              {content.linksItems.map((item) => {
+                const isTapped = tappedLinkId === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setTappedLinkId(item.id);
+                      setTimeout(() => setTappedLinkId(null), 500);
+                    }}
+                    className={`w-full text-left flex items-center justify-between px-3 py-2 rounded-xl border transition-all duration-150 cursor-pointer active:scale-[0.98] ${
+                      isTapped
+                        ? 'bg-[#111111] text-white border-[#111111]'
+                        : 'bg-[#F5F5F7] hover:bg-[#ECECF0] text-[#111111] border-transparent hover:border-[#E4E4E7]'
+                    }`}
+                  >
+                    <div className="min-w-0 pr-2">
+                      <div className="text-[12px] font-medium truncate leading-tight">
+                        {item.label || 'Untitled link'}
+                      </div>
+                      {item.subtitle && (
+                        <div
+                          className={`text-[10px] truncate mt-0.5 leading-tight ${
+                            isTapped ? 'text-white/75' : 'text-[#71717A]'
+                          }`}
+                        >
+                          {item.subtitle}
+                        </div>
+                      )}
+                    </div>
+                    <ArrowUpRight
+                      className={`w-3.5 h-3.5 shrink-0 transition-transform ${
+                        isTapped ? 'text-white translate-x-0.5 -translate-y-0.5' : 'text-[#71717A]'
+                      }`}
+                    />
+                  </button>
+                );
+              })}
+
+              {content.linksItems.length === 0 && (
+                <div className="py-6 text-center rounded-xl border border-dashed border-[#E5E7EB] text-[11px] text-[#71717A]">
+                  Add links on the left to preview them here
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      }
+
+      case 'menu':
+        return (
+          <div className="px-3.5 py-3.5 space-y-3">
+            <div
+              className="p-3.5 rounded-2xl text-white flex items-start gap-2.5"
+              style={{ backgroundColor: accent }}
+            >
+              {content.brandLogoDataUrl && (
+                <img
+                  src={content.brandLogoDataUrl}
+                  alt={content.menuTitle}
+                  className="w-9 h-9 rounded-xl object-contain bg-white p-1 shrink-0"
+                />
+              )}
+              <div className="min-w-0">
+                <div className="text-[10px] uppercase tracking-[0.12em] opacity-75">
+                  Digital Menu
+                </div>
+                <h3 className="mt-0.5 text-[15px] font-semibold tracking-[-0.02em]">
+                  {content.menuTitle}
+                </h3>
+                <p className="mt-0.5 text-[10.5px] opacity-80 leading-snug">
+                  {content.menuSubtitle}
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              {content.menuItems.slice(0, 5).map((dish) => (
+                <div
+                  key={dish.id}
+                  className="pb-2 border-b border-[#F4F4F5] last:border-0 flex items-start justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <div className="text-[12px] font-semibold text-[#111111] truncate">
+                      {dish.name}
+                    </div>
+                    <div className="text-[10.5px] text-[#71717A] line-clamp-2 mt-0.5 leading-snug">
+                      {dish.description}
+                    </div>
+                  </div>
+                  <span className="text-[11.5px] font-mono font-semibold text-[#111111] tabular-nums shrink-0">
+                    {content.menuCurrency}
+                    {dish.price}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+
+      case 'pdf':
+        return (
+          <div className="flex flex-col justify-between h-full px-4 py-4">
+            <div className="space-y-3">
+              <div className="rounded-2xl bg-[#F5F5F7] p-3.5 flex flex-col items-center justify-center border border-[#EBEBEF]">
+                <div className="w-20 h-26 rounded-lg bg-white shadow-sm border border-[#E5E7EB] p-2 flex flex-col justify-between">
+                  <div
+                    className="w-5 h-5 rounded-md flex items-center justify-center text-white"
+                    style={{ backgroundColor: accent }}
+                  >
+                    <FileText className="w-3 h-3" />
+                  </div>
+                  <div className="space-y-1">
+                    <div className="h-1.5 w-full rounded bg-[#18181B]" />
+                    <div className="h-1.5 w-3/4 rounded bg-[#D4D4D8]" />
+                    <div className="h-1.5 w-5/6 rounded bg-[#E4E4E7]" />
+                  </div>
+                </div>
+                <span className="mt-2 text-[10px] font-mono text-[#71717A]">
+                  {content.pdfFileName || 'document.pdf'}
+                </span>
+              </div>
+              <div className="text-center">
+                <h3 className="text-[15px] font-semibold tracking-[-0.02em] text-[#111111]">
+                  {content.pdfTitle}
+                </h3>
+                <p className="mt-0.5 text-[11px] text-[#71717A]">
+                  {content.pdfSubtitle}
+                </p>
+                <p className="mt-0.5 text-[10.5px] font-mono text-[#A1A1AA]">
+                  {content.pdfFileSize}
+                </p>
+              </div>
+            </div>
+            <div
+              className="w-full h-10 rounded-full text-white text-[12.5px] font-medium flex items-center justify-center"
+              style={{ backgroundColor: accent }}
+            >
+              View PDF Document
+            </div>
+          </div>
+        );
+
+      case 'business':
+        return (
+          <div className="px-4 py-4 space-y-3.5">
+            <div className="text-center space-y-1">
+              {content.brandLogoDataUrl ? (
+                <img
+                  src={content.brandLogoDataUrl}
+                  alt={content.businessName}
+                  className="mx-auto w-12 h-12 rounded-2xl object-contain bg-white p-1 border border-[#E5E7EB]"
+                />
+              ) : (
+                <div
+                  className="mx-auto w-11 h-11 rounded-2xl text-white flex items-center justify-center text-[15px] font-semibold"
+                  style={{ backgroundColor: accent }}
+                >
+                  {getMonogramInitials(content.businessName || 'B')}
+                </div>
+              )}
+              <h3 className="text-[15.5px] font-semibold tracking-[-0.02em] text-[#111111]">
+                {content.businessName}
+              </h3>
+              <p className="text-[11px] text-[#71717A]">{content.businessCategory}</p>
+            </div>
+            <p className="text-[11.5px] text-center text-[#52525B] leading-snug">
+              {content.businessTagline}
+            </p>
+            <div className="grid grid-cols-3 gap-1.5">
+              {[
+                { icon: Phone, label: 'Call' },
+                { icon: Mail, label: 'Email' },
+                { icon: Globe, label: 'Web' },
+              ].map(({ icon: Icon, label }) => (
+                <div
+                  key={label}
+                  className="py-2 rounded-xl bg-[#F5F5F7] flex flex-col items-center gap-1 text-[#111111]"
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span className="text-[10px] font-medium">{label}</span>
+                </div>
+              ))}
+            </div>
+            <div className="space-y-1.5 text-[11px] text-[#52525B] pt-1">
+              <div className="flex items-start gap-2">
+                <Clock className="w-3.5 h-3.5 text-[#71717A] mt-0.5 shrink-0" />
+                <span>{content.businessHours}</span>
+              </div>
+              <div className="flex items-start gap-2">
+                <MapPin className="w-3.5 h-3.5 text-[#71717A] mt-0.5 shrink-0" />
+                <span>{content.businessAddress}</span>
+              </div>
+            </div>
+          </div>
+        );
+
+      case 'event':
+        return (
+          <div className="flex flex-col justify-between h-full px-4 py-4">
+            <div className="space-y-3">
+              <div className="inline-flex items-center gap-1.5 text-[10.5px] font-medium text-[#71717A]">
+                <Calendar className="w-3.5 h-3.5" />
+                {content.eventOrganizer}
+              </div>
+              <h3 className="text-[17px] font-semibold leading-tight tracking-[-0.02em] text-[#111111]">
+                {content.eventTitle}
+              </h3>
+              <div className="p-3 rounded-2xl bg-[#F5F5F7] space-y-1.5 text-[11.5px]">
+                <div className="flex items-center justify-between">
+                  <span className="text-[#71717A]">Date</span>
+                  <span className="font-medium text-[#111111]">{content.eventDate}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[#71717A]">Time</span>
+                  <span className="font-medium text-[#111111]">{content.eventTime}</span>
+                </div>
+                <div className="pt-1 border-t border-[#E5E7EB] text-[#52525B] flex items-start gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#71717A]" />
+                  <span>{content.eventVenue}</span>
+                </div>
+              </div>
+              <p className="text-[11px] leading-relaxed text-[#71717A] line-clamp-3">
+                {content.eventDescription}
+              </p>
+            </div>
+            <div
+              className="w-full h-10 rounded-full text-white text-[12.5px] font-medium flex items-center justify-center"
+              style={{ backgroundColor: accent }}
+            >
+              Reserve Spot
+            </div>
+          </div>
+        );
+
+      case 'coupon':
+        return (
+          <div className="flex flex-col justify-between h-full px-4 py-4 text-center">
+            <div className="space-y-3">
+              <div className="text-[11px] font-medium text-[#71717A]">
+                {content.couponBrand}
+              </div>
+              <div
+                className="rounded-2xl p-5 text-white space-y-1"
+                style={{
+                  backgroundColor: accent === '#111111' ? '#DC582A' : accent,
+                }}
+              >
+                <div className="text-[10px] uppercase tracking-[0.16em] opacity-80">
+                  Exclusive Offer
+                </div>
+                <div className="text-[28px] font-bold tracking-[-0.03em] leading-none">
+                  {content.couponOffer}
+                </div>
+                <div className="text-[10.5px] opacity-85 pt-0.5">
+                  {content.couponExpiry}
+                </div>
+              </div>
+              <p className="text-[11px] leading-snug text-[#71717A]">
+                {content.couponDescription}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setCopiedCode(true);
+                  setTimeout(() => setCopiedCode(false), 1600);
+                }}
+                className="w-full py-2 px-3.5 rounded-xl border border-dashed border-[#A1A1AA] bg-[#FAFAFA] flex items-center justify-between text-[12.5px] font-mono font-semibold text-[#111111] cursor-pointer"
+              >
+                <span>{content.couponCode}</span>
+                <span className="inline-flex items-center gap-1 text-[10.5px] font-sans font-medium text-[#71717A]">
+                  {copiedCode ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-[#16A34A]" /> Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" /> Copy
+                    </>
+                  )}
+                </span>
+              </button>
+            </div>
+            <div className="w-full h-10 rounded-full bg-[#18181B] text-white text-[12.5px] font-medium flex items-center justify-center">
+              Redeem Now
+            </div>
+          </div>
+        );
+
+      case 'review':
+        return (
+          <div className="flex flex-col justify-between h-full px-4 py-5 text-center">
+            <div className="space-y-3 pt-2">
+              <div className="text-[11px] font-medium text-[#71717A]">
+                {content.reviewPlatform} Review
+              </div>
+              <h3 className="text-[17px] font-semibold tracking-[-0.02em] text-[#111111]">
+                {content.reviewBusiness}
+              </h3>
+              <p className="text-[11.5px] leading-relaxed text-[#71717A]">
+                {content.reviewPrompt}
+              </p>
+              <div className="flex items-center justify-center gap-1.5 py-2">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setRating(n)}
+                    aria-label={`Rate ${n} stars`}
+                    className="p-0.5 cursor-pointer transition-transform hover:scale-110"
+                  >
+                    <Star
+                      className={`w-6 h-6 ${
+                        n <= rating
+                          ? 'fill-[#F59E0B] text-[#F59E0B]'
+                          : 'text-[#D4D4D8]'
+                      }`}
+                    />
+                  </button>
+                ))}
+              </div>
+              <div className="text-[11.5px] font-medium text-[#52525B]">
+                {rating === 5
+                  ? 'Loved it — 5 out of 5'
+                  : rating >= 4
+                    ? 'Great experience'
+                    : 'Thank you for your honest rating'}
+              </div>
+            </div>
+            <div className="w-full h-10 rounded-full bg-[#18181B] text-white text-[12.5px] font-medium flex items-center justify-center">
+              Continue to {content.reviewPlatform}
+            </div>
+          </div>
+        );
+
+      case 'forms':
+        return (
+          <div className="flex flex-col justify-between h-full px-4 py-4">
+            <div className="space-y-2.5">
+              <div>
+                <h3 className="text-[15.5px] font-semibold tracking-[-0.02em] text-[#111111]">
+                  {content.formTitle}
+                </h3>
+                <p className="mt-0.5 text-[11px] text-[#71717A] leading-snug">
+                  {content.formDescription}
+                </p>
+              </div>
+              {formSubmitted ? (
+                <div className="p-4 rounded-2xl bg-[#F0FDF4] text-center space-y-1.5 my-5">
+                  <Check className="w-5 h-5 text-[#16A34A] mx-auto" />
+                  <div className="text-[12.5px] font-semibold text-[#14532D]">
+                    Response recorded
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setFormSubmitted(false)}
+                    className="text-[11px] underline text-[#15803D] cursor-pointer"
+                  >
+                    Reset preview
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-2 pt-0.5">
+                  {content.formFields.slice(0, 4).map((f) => (
+                    <div key={f.id} className="space-y-1">
+                      <div className="text-[10.5px] font-medium text-[#52525B]">
+                        {f.label}
+                      </div>
+                      <div
+                        className={`w-full rounded-xl bg-[#F5F5F7] border border-[#E5E7EB] px-2.5 text-[11px] text-[#A1A1AA] flex items-center ${
+                          f.type === 'textarea' ? 'h-12 items-start py-1.5' : 'h-7'
+                        }`}
+                      >
+                        Enter {f.label.toLowerCase()}...
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            {!formSubmitted && (
+              <button
+                type="button"
+                onClick={() => setFormSubmitted(true)}
+                className="w-full h-9 rounded-full text-white text-[12px] font-medium cursor-pointer mt-2.5"
+                style={{ backgroundColor: accent }}
+              >
+                {content.formButtonLabel || 'Submit'}
+              </button>
+            )}
+          </div>
+        );
+
+      case 'video':
+        return (
+          <div className="flex flex-col justify-between h-full px-4 py-4">
+            <div className="space-y-3">
+              <div className="relative aspect-video rounded-2xl bg-[#111111] overflow-hidden flex items-center justify-center">
+                <div className="w-10 h-10 rounded-full bg-white text-[#111111] flex items-center justify-center shadow-md">
+                  <Play className="w-4 h-4 fill-current ml-0.5" />
+                </div>
+                <span className="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-black/70 text-[9.5px] font-mono text-white">
+                  {content.videoDuration || '02:18'}
+                </span>
+              </div>
+              <div>
+                <div className="text-[10.5px] text-[#71717A]">{content.videoCreator}</div>
+                <h3 className="text-[15px] font-semibold tracking-[-0.02em] text-[#111111] mt-0.5">
+                  {content.videoTitle}
+                </h3>
+                <p className="mt-1 text-[11px] leading-relaxed text-[#71717A]">
+                  {content.videoDescription}
+                </p>
+              </div>
+            </div>
+            <div
+              className="w-full h-10 rounded-full text-white text-[12.5px] font-medium flex items-center justify-center"
+              style={{ backgroundColor: accent }}
+            >
+              Watch Video
+            </div>
+          </div>
+        );
+
+      case 'mp3':
+        return (
+          <div className="flex flex-col justify-between h-full px-4 py-5 text-center">
+            <div className="space-y-3.5">
+              <div
+                className="mx-auto w-32 h-32 rounded-3xl flex flex-col items-center justify-center text-white shadow-sm"
+                style={{ backgroundColor: accent }}
+              >
+                <div className="flex items-end gap-1 h-9">
+                  {[14, 28, 22, 34, 18, 26, 12].map((h, i) => (
+                    <span
+                      key={i}
+                      className="w-1.5 rounded-full bg-white/90 transition-all"
+                      style={{
+                        height: audioPlaying
+                          ? `${Math.max(10, (h + i * 7) % 34)}px`
+                          : `${h}px`,
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+              <div>
+                <h3 className="text-[15px] font-semibold tracking-[-0.02em] text-[#111111]">
+                  {content.mp3Title}
+                </h3>
+                <p className="text-[11.5px] text-[#71717A] mt-0.5">
+                  {content.mp3Artist} · {content.mp3Album}
+                </p>
+              </div>
+              <div className="space-y-1">
+                <div className="h-1.5 w-full rounded-full bg-[#EFEFF2] overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all"
+                    style={{
+                      width: audioPlaying ? '62%' : '28%',
+                      backgroundColor: accent,
+                    }}
+                  />
+                </div>
+                <div className="flex justify-between text-[9.5px] font-mono text-[#71717A] tabular-nums">
+                  <span>{audioPlaying ? '02:48' : '01:14'}</span>
+                  <span>{content.mp3Duration}</span>
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setAudioPlaying((p) => !p)}
+              className="w-full h-10 rounded-full bg-[#18181B] text-white text-[12.5px] font-medium flex items-center justify-center gap-2 cursor-pointer"
+            >
+              {audioPlaying ? (
+                <>
+                  <Pause className="w-3.5 h-3.5" /> Pause Audio
+                </>
+              ) : (
+                <>
+                  <Play className="w-3.5 h-3.5 fill-current" /> Play Track
+                </>
+              )}
+            </button>
+          </div>
+        );
+
+      case 'images':
+        return (
+          <div className="px-4 py-4 space-y-3">
+            <div>
+              <h3 className="text-[15px] font-semibold tracking-[-0.02em] text-[#111111]">
+                {content.imagesTitle}
+              </h3>
+              <p className="text-[11px] text-[#71717A] mt-0.5">
+                {content.imagesSubtitle}
+              </p>
+            </div>
+            {content.imagesItems.length > 0 ? (
+              <div className="grid grid-cols-2 gap-1.5">
+                {content.imagesItems.slice(0, 4).map((img) => (
+                  <img
+                    key={img.id}
+                    src={img.dataUrl}
+                    alt={img.caption}
+                    className="aspect-square w-full object-cover rounded-xl border border-[#E5E7EB]"
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-1.5">
+                {['#F3ECE4', '#E6EEF4', '#EAE8F2', '#E9F0EC'].map((bg, idx) => (
+                  <div
+                    key={bg}
+                    className="aspect-square rounded-xl flex items-end p-2"
+                    style={{ backgroundColor: bg }}
+                  >
+                    <span className="text-[9.5px] font-mono text-[#3F3F46]">
+                      0{idx + 1}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div
+              className="w-full h-9 rounded-full text-white text-[12px] font-medium flex items-center justify-center"
+              style={{ backgroundColor: accent }}
+            >
+              Open Full Gallery
+            </div>
+          </div>
+        );
+
+      case 'instagram':
+        return (
+          <div className="flex flex-col justify-between h-full px-4 py-5 text-center">
+            <div className="space-y-3 pt-2">
+              <div className="mx-auto w-14 h-14 rounded-full p-[2.5px] bg-gradient-to-tr from-[#F59E0B] via-[#EC4899] to-[#8B5CF6]">
+                <div className="w-full h-full rounded-full bg-white flex items-center justify-center text-[16px] font-bold text-[#111111]">
+                  {getMonogramInitials(content.instagramDisplayName || 'NS')}
+                </div>
+              </div>
+              <div>
+                <h3 className="text-[15.5px] font-semibold text-[#111111]">
+                  {content.instagramDisplayName}
+                </h3>
+                <p className="text-[11.5px] font-mono text-[#71717A]">
+                  @{content.instagramUsername.replace(/^@/, '')}
+                </p>
+              </div>
+              <p className="text-[11.5px] text-[#52525B] leading-relaxed">
+                {content.instagramBio}
+              </p>
+            </div>
+            <div className="w-full h-10 rounded-full bg-[#18181B] text-white text-[12.5px] font-medium flex items-center justify-center">
+              Follow on Instagram
+            </div>
+          </div>
+        );
+
+      case 'facebook':
+        return (
+          <div className="flex flex-col justify-between h-full px-4 py-5 text-center">
+            <div className="space-y-3 pt-2">
+              <div className="mx-auto w-12 h-12 rounded-2xl bg-[#1877F2] text-white flex items-center justify-center text-[20px] font-bold">
+                f
+              </div>
+              <div>
+                <h3 className="text-[15.5px] font-semibold text-[#111111]">
+                  {content.facebookDisplayName}
+                </h3>
+                <p className="text-[11px] font-mono text-[#71717A]">
+                  facebook.com/
+                  {content.facebookPage.replace(/^https?:\/\/(www\.)?facebook\.com\//i, '')}
+                </p>
+              </div>
+              <p className="text-[11.5px] text-[#52525B] leading-relaxed">
+                {content.facebookDescription}
+              </p>
+            </div>
+            <div className="w-full h-10 rounded-full bg-[#18181B] text-white text-[12.5px] font-medium flex items-center justify-center">
+              Open Facebook Page
+            </div>
+          </div>
+        );
+
+      case 'email':
+        return (
+          <div className="flex flex-col justify-between h-full px-3.5 py-3.5 bg-[#F5F5F7]">
+            <div className="space-y-3">
+              <div className="px-0.5">
+                <h3 className="text-[16px] font-bold tracking-[-0.02em] text-[#111111] leading-tight">
+                  Prepared Email
+                </h3>
+                <div className="text-[11px] text-[#A1A1AA] font-medium">
+                  Ready to compose
+                </div>
+              </div>
+
+              <div className="p-2.5 rounded-2xl bg-[#DBEAFE] space-y-2">
+                <div className="flex items-center gap-2 px-1">
+                  <span className="w-6 h-6 rounded-full bg-white text-[#111111] flex items-center justify-center shadow-2xs">
+                    <Mail className="w-3 h-3" />
+                  </span>
+                  <span className="text-[11px] font-semibold text-[#1E3A8A]">
+                    Prepared email
+                  </span>
+                </div>
+
+                <div className="rounded-xl bg-white p-3 space-y-2 text-[10.5px] shadow-2xs">
+                  <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#F4F4F5]">
+                    <span className="text-[#A1A1AA]">To</span>
+                    <span className="font-semibold text-[#111111] truncate">
+                      {content.emailTo || 'hello@yourdomain.com'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#F4F4F5]">
+                    <span className="text-[#A1A1AA]">Subject</span>
+                    <span className="font-semibold text-[#111111] truncate">
+                      {content.emailSubject || 'Hello'}
+                    </span>
+                  </div>
+                  <div className="pt-0.5">
+                    <div className="text-[9.5px] text-[#A1A1AA] mb-1">Message</div>
+                    <p className="text-[#27272A] whitespace-pre-line leading-relaxed line-clamp-4">
+                      {content.emailBody}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 pt-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setCopiedCode(true);
+                  setTimeout(() => setCopiedCode(false), 1500);
+                }}
+                className="h-10 px-3 rounded-full bg-white text-[#111111] border border-[#E5E7EB] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
+              >
+                {copiedCode ? (
+                  <>
+                    <Check className="w-3 h-3 text-[#16A34A]" /> Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3 h-3" /> Copy
+                  </>
+                )}
+              </button>
+              <div className="flex-1 h-10 pl-3.5 pr-1 rounded-full bg-[#111111] text-white text-[11.5px] font-semibold flex items-center justify-between">
+                <span>Compose</span>
+                <span className="w-8 h-8 rounded-full bg-white text-[#111111] flex items-center justify-center shrink-0">
+                  <Mail className="w-3.5 h-3.5" />
+                </span>
+              </div>
+            </div>
+          </div>
+        );
+
+      case 'sms':
+        return (
+          <div className="flex flex-col justify-between h-full px-4 py-4">
+            <div className="space-y-3.5">
+              <div className="text-center pb-2 border-b border-[#F4F4F5]">
+                <div className="text-[10.5px] text-[#71717A]">Text Message</div>
+                <div className="text-[12.5px] font-semibold font-mono text-[#111111] mt-0.5">
+                  {content.smsPhone}
+                </div>
+              </div>
+              <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-[#18181B] text-white px-3 py-2 text-[11.5px] leading-relaxed">
+                {content.smsMessage}
+              </div>
+            </div>
+            <div className="w-full h-10 rounded-full bg-[#18181B] text-white text-[12.5px] font-medium flex items-center justify-center">
+              Send SMS
+            </div>
+          </div>
+        );
+
+      case 'phone': {
+        const country = getCountryByDialCode(content.phoneCountryCode);
+        return (
+          <div className="flex flex-col justify-between h-full px-3.5 py-3.5 bg-[#F5F5F7]">
+            <div className="space-y-2.5">
+              <div className="px-0.5">
+                <h3 className="text-[16px] font-bold tracking-[-0.02em] text-[#111111] leading-tight">
+                  Phone Number
+                </h3>
+                <div className="text-[11px] text-[#A1A1AA] font-medium">
+                  {content.phoneLabel || 'Scanned just now'}
+                </div>
+              </div>
+
+              {/* Signature warm-yellow tactile phone card */}
+              <div className="p-3.5 rounded-2xl bg-[#FFE01B] text-[#111111] space-y-2.5 shadow-xs">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <span className="w-6 h-6 rounded-full bg-white text-[#111111] flex items-center justify-center">
+                      <Phone className="w-3 h-3" />
+                    </span>
+                    <span className="text-[11px] font-semibold">Phone</span>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-full bg-white text-[10px] font-bold tracking-wide text-[#111111]">
+                    {country.iso}
+                  </span>
+                </div>
+
+                <div className="text-[17px] font-bold font-mono tracking-tight text-[#111111] tabular-nums">
+                  {content.phoneCountryCode} {content.phoneNumber}
+                </div>
+
+                <div className="px-2.5 py-1.5 rounded-full bg-white/95 text-[9.5px] font-medium text-[#52525B] flex items-center gap-1.5">
+                  <Info className="w-3 h-3 text-[#111111] shrink-0" />
+                  <span>Calls never start automatically</span>
+                </div>
+              </div>
+
+              {/* Stacked white quick actions */}
+              <div className="rounded-2xl bg-white border border-[#EBEBEF] divide-y divide-[#F4F4F5]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCopiedCode(true);
+                    setTimeout(() => setCopiedCode(false), 1500);
+                  }}
+                  className="w-full px-3 py-2.5 flex items-center justify-between text-[11.5px] font-medium text-[#111111] cursor-pointer"
+                >
+                  <span className="flex items-center gap-2">
+                    <span className="w-6 h-6 rounded-full bg-[#F4F4F5] flex items-center justify-center">
+                      {copiedCode ? (
+                        <Check className="w-3 h-3 text-[#16A34A]" />
+                      ) : (
+                        <Copy className="w-3 h-3 text-[#52525B]" />
+                      )}
+                    </span>
+                    {copiedCode ? 'Copied Number' : 'Copy Number'}
+                  </span>
+                  <ChevronRight className="w-3.5 h-3.5 text-[#A1A1AA]" />
+                </button>
+                <div className="px-3 py-2.5 flex items-center justify-between text-[11.5px] font-medium text-[#111111]">
+                  <span className="flex items-center gap-2">
+                    <span className="w-6 h-6 rounded-full bg-[#FFE4E6] text-[#E11D48] flex items-center justify-center">
+                      <UserPlus className="w-3 h-3" />
+                    </span>
+                    Save Contact
+                  </span>
+                  <ChevronRight className="w-3.5 h-3.5 text-[#A1A1AA]" />
+                </div>
+              </div>
+            </div>
+
+            {/* Dark pill CTA with circular white phone medallion */}
+            <div className="pt-2.5">
+              <div className="w-full h-10 pl-4 pr-1 rounded-full bg-[#111111] text-white text-[12px] font-semibold flex items-center justify-between">
+                <span>Call</span>
+                <span className="w-8 h-8 rounded-full bg-white text-[#111111] flex items-center justify-center shrink-0">
+                  <Phone className="w-3.5 h-3.5" />
+                </span>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      case 'location':
+        return (
+          <div className="flex flex-col justify-between h-full px-3.5 py-3.5">
+            <div className="space-y-3">
+              <div className="relative h-36 rounded-2xl bg-[#F4F4F5] overflow-hidden border border-[#E5E7EB]">
+                <svg
+                  className="w-full h-full text-[#E4E4E7]"
+                  viewBox="0 0 240 160"
+                  fill="none"
+                >
+                  <path d="M0 40H240M0 95H240M0 135H240" stroke="currentColor" strokeWidth="6" />
+                  <path d="M55 0V160M135 0V160M195 0V160" stroke="currentColor" strokeWidth="6" />
+                  <path d="M20 160L170 0" stroke="#FFFFFF" strokeWidth="10" />
+                </svg>
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-full bg-[#111111] text-white flex items-center justify-center shadow-lg">
+                    <MapPin className="w-4 h-4" />
+                  </div>
+                </div>
+              </div>
+              <div className="px-1">
+                <h3 className="text-[15px] font-semibold tracking-[-0.02em] text-[#111111]">
+                  {content.locationName}
+                </h3>
+                <p className="text-[11.5px] text-[#71717A] mt-0.5">
+                  {content.locationAddress}
+                </p>
+                <p className="text-[10.5px] font-mono text-[#A1A1AA] mt-1 tabular-nums">
+                  {content.locationLat}, {content.locationLng}
+                </p>
+              </div>
+            </div>
+            <div className="w-full h-10 rounded-full bg-[#18181B] text-white text-[12.5px] font-medium flex items-center justify-center gap-1.5">
+              <MapPin className="w-3.5 h-3.5" />
+              Open in Maps
+            </div>
+          </div>
+        );
+    }
+  };
+
+  return (
+    <div className="mx-auto w-full max-w-[266px] rounded-[38px] bg-[#18181B] p-[8px] shadow-[0_20px_50px_rgba(0,0,0,0.15)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.55)] ring-1 ring-black/10 dark:ring-white/10">
+      <div className="w-full h-[452px] rounded-[31px] bg-white overflow-hidden flex flex-col relative">
+        {/* Clean iOS status bar */}
+        <div className="h-8 px-5 flex items-center justify-between text-[10.5px] font-semibold text-[#111111] shrink-0 select-none">
+          <span className="tabular-nums">9:41</span>
+          <div className="w-14 h-3.5 rounded-full bg-[#111111]" />
+          <div className="flex items-center gap-1">
+            <span className="inline-block w-3 h-2 border border-[#111111] rounded-[2px] relative">
+              <span className="absolute inset-[1px] bg-[#111111] rounded-[0.5px]" />
+            </span>
+          </div>
+        </div>
+
+        {/* Scrollable screen body */}
+        <div className="flex-1 overflow-y-auto studio-scroll">
+          {renderScreenBody()}
+        </div>
+
+        {/* Home indicator */}
+        <div className="h-4 flex items-center justify-center shrink-0">
+          <div className="w-20 h-1 rounded-full bg-[#111111]/15" />
+        </div>
+      </div>
+    </div>
+  );
+}

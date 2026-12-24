@@ -1,0 +1,147 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile stored per authenticated UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "photoURL", "createdAt", "updatedAt"]
+    },
+    "QRCodeRecord": {
+      "title": "QRCodeRecord",
+      "description": "A user-owned dynamic or static QR code configuration and scan counter.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "website",
+            "links",
+            "menu",
+            "pdf",
+            "business",
+            "event",
+            "coupon",
+            "review",
+            "forms",
+            "video",
+            "mp3",
+            "images",
+            "wifi",
+            "vcard",
+            "whatsapp",
+            "instagram",
+            "facebook",
+            "email",
+            "sms",
+            "phone",
+            "location"
+          ],
+          "maxLength": 24
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["dynamic", "static"],
+          "maxLength": 10
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9_\\-]+$"
+        },
+        "content": {
+          "type": "object",
+          "description": "Structured content map tailored to the QR type."
+        },
+        "design": {
+          "type": "object",
+          "description": "QR design customization map (frames, dots, eyes, colors, logo, print settings)."
+        },
+        "scans": {
+          "type": "integer",
+          "description": "Non-negative scan count."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether dynamic redirects are active or paused."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "type",
+        "mode",
+        "slug",
+        "content",
+        "design",
+        "scans",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private user account profile isolated to the authenticated owner."
+    },
+    "/qrCodes/{qrId}": {
+      "schema": {
+        "$ref": "#/entities/QRCodeRecord"
+      },
+      "description": "User-owned QR codes persisted across devices."
+    }
+  }
+}
