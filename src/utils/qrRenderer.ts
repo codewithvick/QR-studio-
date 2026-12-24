@@ -92,7 +92,7 @@ export function buildQRCodeStylingOptions(
       hideBackgroundDots: true,
       imageSize: logoSize,
       margin: Math.max(4, Math.round(size * 0.02)),
-      crossOrigin: 'anonymous',
+      ...(imageUrl && !imageUrl.startsWith('data:') ? { crossOrigin: 'anonymous' } : {}),
     },
   };
 }
@@ -128,11 +128,22 @@ export async function generateCompositeSvg(
     rawSvgText = new TextDecoder().decode(rawBlob);
   }
 
-  // Normalize inner SVG so it can be cleanly nested inside our master SVG coordinate system
-  const nestedSvg = rawSvgText
-    .replace(/<\?xml[^>]*\?>/g, '')
-    .replace(/<svg\b/, `<svg viewBox="0 0 ${qrSize} ${qrSize}"`)
-    .trim();
+  // Normalize inner SVG without creating duplicate viewBox/xmlns attributes
+  let nestedSvg = rawSvgText.replace(/<\?xml[^>]*\?>/g, '').trim();
+  const openTagMatch = nestedSvg.match(/^<svg\b[^>]*>/);
+  if (openTagMatch) {
+    let openTag = openTagMatch[0];
+    if (!/\bviewBox\s*=/.test(openTag)) {
+      openTag = openTag.replace(/^<svg\b/, `<svg viewBox="0 0 ${qrSize} ${qrSize}"`);
+    }
+    if (!/\bxmlns:xlink\s*=/.test(openTag) && /\bxlink:href\s*=/.test(nestedSvg)) {
+      openTag = openTag.replace(
+        /^<svg\b/,
+        '<svg xmlns:xlink="http://www.w3.org/1999/xlink"'
+      );
+    }
+    nestedSvg = openTag + nestedSvg.slice(openTagMatch[0].length);
+  }
 
   const rawLabel = (design.frameLabel || 'SCAN ME').trim().slice(0, 26);
   const label = escapeXml(rawLabel.toUpperCase());
@@ -362,15 +373,44 @@ export async function generateCompositeSvg(
   return { svgText, width, height };
 }
 
+function ensureMasterSvgNamespaces(svgText: string): string {
+  if (!/\bxmlns:xlink\s*=/.test(svgText) && /\bxlink:href\s*=/.test(svgText)) {
+    return svgText.replace(
+      /^<svg\b/,
+      '<svg xmlns:xlink="http://www.w3.org/1999/xlink"'
+    );
+  }
+  return svgText;
+}
+
 function triggerFileDownload(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;
+  a.rel = 'noopener';
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+function svgToBase64DataUrl(svgText: string): string {
+  const bytes = new TextEncoder().encode(svgText);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return `data:image/svg+xml;base64,${btoa(binary)}`;
+}
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Failed to load SVG image'));
+    img.src = src;
+  });
 }
 
 export async function downloadQRAsSvg(
@@ -379,7 +419,8 @@ export async function downloadQRAsSvg(
   filenameBase: string
 ): Promise<void> {
   const { svgText } = await generateCompositeSvg(data, design);
-  const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+  const safeSvg = ensureMasterSvgNamespaces(svgText);
+  const blob = new Blob([safeSvg], { type: 'image/svg+xml;charset=utf-8' });
   const safeName = filenameBase.replace(/[^a-z0-9-_]+/gi, '-').toLowerCase() || 'qr-studio';
   triggerFileDownload(blob, `${safeName}.svg`);
 }
@@ -391,44 +432,48 @@ export async function downloadQRAsPng(
   targetWidth = 2048
 ): Promise<void> {
   const { svgText, width, height } = await generateCompositeSvg(data, design);
+  const safeSvg = ensureMasterSvgNamespaces(svgText);
   const scale = targetWidth / width;
   const targetHeight = Math.round(height * scale);
 
-  const svgBlob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+  const svgBlob = new Blob([safeSvg], { type: 'image/svg+xml;charset=utf-8' });
   const svgUrl = URL.createObjectURL(svgBlob);
 
   try {
-    await new Promise<void>((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = targetWidth;
-        canvas.height = targetHeight;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          reject(new Error('Could not initialize canvas context'));
-          return;
-        }
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
-        canvas.toBlob(
-          (pngBlob) => {
-            if (!pngBlob) {
-              reject(new Error('Failed to encode PNG'));
-              return;
-            }
-            const safeName = filenameBase.replace(/[^a-z0-9-_]+/gi, '-').toLowerCase() || 'qr-studio';
-            triggerFileDownload(pngBlob, `${safeName}-2048px.png`);
-            resolve();
-          },
-          'image/png',
-          1.0
-        );
-      };
-      img.onerror = () => reject(new Error('Failed to rasterize SVG to PNG'));
-      img.src = svgUrl;
+    let img: HTMLImageElement;
+    try {
+      img = await loadImage(svgUrl);
+    } catch {
+      img = await loadImage(svgToBase64DataUrl(safeSvg));
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = targetWidth;
+    canvas.height = targetHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      throw new Error('Could not initialize canvas context');
+    }
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
+
+    const pngBlob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) {
+            reject(new Error('Failed to encode PNG'));
+            return;
+          }
+          resolve(blob);
+        },
+        'image/png',
+        1.0
+      );
     });
+
+    const safeName = filenameBase.replace(/[^a-z0-9-_]+/gi, '-').toLowerCase() || 'qr-studio';
+    triggerFileDownload(pngBlob, `${safeName}-2048px.png`);
   } finally {
     URL.revokeObjectURL(svgUrl);
   }

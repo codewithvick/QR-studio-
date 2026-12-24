@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, signOut, User } from 'firebase/auth';
 import {
+  AlertCircle,
   ArrowLeft,
   Check,
   ChevronDown,
@@ -626,15 +627,22 @@ export default function App() {
   return (
     <div className="min-h-[100dvh] w-full overflow-x-clip flex flex-col studio-canvas text-[#111113] dark:text-white transition-colors duration-200">
       {/* Floating Status Toast */}
-      {statusMessage && (
-        <div
-          role="status"
-          className="fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-[calc(100vw-2rem)] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/95 dark:bg-[#141417]/95 border border-zinc-200 dark:border-white/[0.12] text-[12px] sm:text-[12.5px] font-medium text-zinc-900 dark:text-white shadow-[0_12px_32px_rgba(0,0,0,0.08)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.6)] backdrop-blur-md amicro-dropdown-in"
-        >
-          <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-          <span className="truncate">{statusMessage}</span>
-        </div>
-      )}
+      {statusMessage && (() => {
+        const isErrorToast = /could not|failed|unable|error/i.test(statusMessage);
+        return (
+          <div
+            role="status"
+            className="fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-[calc(100vw-2rem)] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/95 dark:bg-[#141417]/95 border border-zinc-200 dark:border-white/[0.12] text-[12px] sm:text-[12.5px] font-medium text-zinc-900 dark:text-white shadow-[0_12px_32px_rgba(0,0,0,0.08)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.6)] backdrop-blur-md amicro-dropdown-in"
+          >
+            {isErrorToast ? (
+              <AlertCircle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 shrink-0" />
+            ) : (
+              <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            )}
+            <span className="truncate">{statusMessage}</span>
+          </div>
+        );
+      })()}
 
       {/* Clean Minimal Top Bar — fits cleanly down to 320px with zero clipping */}
       <header className="w-full px-3 sm:px-7 pt-3.5 sm:pt-5 flex items-center justify-between gap-2 z-30">
