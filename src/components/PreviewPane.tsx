@@ -88,7 +88,7 @@ export function PreviewPane({
       </div>
 
       {/* Preview Stage */}
-      <div className="relative rounded-2xl bg-[#F4F4F5]/80 dark:bg-[#0D0D10] border border-[#E5E7EB]/70 dark:border-[#1E1E24] py-4 px-3 flex flex-col items-center justify-center min-h-[340px]">
+      <div className="relative rounded-2xl wa-doodle-surface border border-[#E5E7EB]/80 dark:border-[#1E1E24] py-4 px-3 flex flex-col items-center justify-center min-h-[340px]">
         {previewMode === 'phone' ? (
           <PhonePreview type={activeType} content={content} slug={slug} />
         ) : (

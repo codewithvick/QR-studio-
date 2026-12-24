@@ -94,7 +94,7 @@ export function LiveQRCode({
   if (design.frameStyle === 'none') {
     return (
       <div
-        className="inline-flex flex-col items-center p-4 rounded-2xl border border-[#E5E7EB] dark:border-[#27272D] shadow-[0_8px_30px_rgba(0,0,0,0.05)]"
+        className="inline-flex flex-col items-center p-4 sm:p-5 rounded-[26px] border border-white/80 dark:border-white/15 shadow-[0_20px_50px_rgba(2,132,199,0.13)] dark:shadow-[0_24px_64px_rgba(124,77,255,0.18),0_14px_36px_rgba(0,0,0,0.6)] transition-all duration-200"
         style={{ backgroundColor: design.bgColor }}
       >
         {qrCanvas}

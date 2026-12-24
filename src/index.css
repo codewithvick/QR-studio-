@@ -1,14 +1,18 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
 @layer base {
   :root {
-    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
     --ease-amicro: cubic-bezier(0.16, 1, 0.3, 1);
   }
 
-  html {
+  html, body {
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -21,6 +25,90 @@
   code, pre, .font-mono {
     font-family: var(--font-mono);
   }
+
+  .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+/* ============================================================================
+   WhatsApp-Style Seamless Vector Doodle Wallpapers (QR, Chat, WiFi, Camera,
+   Coffee, Music, Pin, Link, Envelope, Sparkle, Phone, Heart)
+   ============================================================================ */
+.wa-doodle-chat {
+  background-color: #EFEAE2;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180' fill='none'%3E%3Cg stroke='%238A7F6E' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round' opacity='0.18'%3E%3C!-- Chat bubble --%3E%3Cpath d='M16 20h18a5 5 0 0 1 5 5v9a5 5 0 0 1-5 5h-9l-6 5v-5h-3a5 5 0 0 1-5-5v-9a5 5 0 0 1 5-5Z'/%3E%3Ccircle cx='21' cy='29' r='1' fill='%238A7F6E'/%3E%3Ccircle cx='25' cy='29' r='1' fill='%238A7F6E'/%3E%3Ccircle cx='29' cy='29' r='1' fill='%238A7F6E'/%3E%3C!-- Mini QR mark --%3E%3Crect x='74' y='16' width='7' height='7' rx='1.5'/%3E%3Crect x='85' y='16' width='7' height='7' rx='1.5'/%3E%3Crect x='74' y='27' width='7' height='7' rx='1.5'/%3E%3Cpath d='M86 28h5v5h-3'/%3E%3C!-- WiFi waves --%3E%3Cpath d='M134 26a13 13 0 0 1 18 0'/%3E%3Cpath d='M138 30a8 8 0 0 1 10 0'/%3E%3Ccircle cx='143' cy='35' r='1.3' fill='%238A7F6E'/%3E%3C!-- Phone --%3E%3Crect x='14' y='74' width='14' height='22' rx='3.5' transform='rotate(-10 21 85)'/%3E%3Cline x1='19' y1='91' x2='24' y2='90'/%3E%3C!-- Heart --%3E%3Cpath d='M62 76c-2.5-3.2-7.5-2.5-8.5 1.2-1 3.4 2.5 6.8 8.5 10.8 6-4 9.5-7.4 8.5-10.8-1-3.7-6-4.4-8.5-1.2Z'/%3E%3C!-- Link chain --%3E%3Crect x='106' y='66' width='12' height='6' rx='3' transform='rotate(-35 112 69)'/%3E%3Crect x='113' y='72' width='12' height='6' rx='3' transform='rotate(-35 119 75)'/%3E%3C!-- Camera --%3E%3Crect x='146' y='72' width='22' height='16' rx='4'/%3E%3Ccircle cx='157' cy='80' r='4'/%3E%3Cpath d='M152 72l2-3h6l2 3'/%3E%3C!-- Coffee cup --%3E%3Cpath d='M24 134h16v10a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6v-10Z'/%3E%3Cpath d='M40 137h3.5a3 3 0 0 1 0 6H40'/%3E%3Cpath d='M29 128c0-2 1.5-2.5 1.5-4.5M34 128c0-2 1.5-2.5 1.5-4.5'/%3E%3C!-- Star sparkle --%3E%3Cpath d='M86 118l2 5.5 5.5 2-5.5 2-2 5.5-2-5.5-5.5-2 5.5-2 2-5.5Z'/%3E%3C!-- Map pin --%3E%3Cpath d='M126 122a7.5 7.5 0 0 1 15 0c0 6-7.5 13-7.5 13s-7.5-7-7.5-13Z'/%3E%3Ccircle cx='133.5' cy='122' r='2.4'/%3E%3C!-- Music note --%3E%3Cpath d='M162 146v-15l10-2.5v13'/%3E%3Ccircle cx='159' cy='146' r='2.8'/%3E%3Ccircle cx='169' cy='141.5' r='2.8'/%3E%3C!-- Envelope --%3E%3Crect x='62' y='152' width='20' height='14' rx='3' transform='rotate(8 72 159)'/%3E%3Cpath d='M63 154l9 6.5 9-4'/%3E%3C!-- Small confetti dots & squiggles --%3E%3Cpath d='M52 46c2-2 4 2 6 0s4 2 6 0'/%3E%3Cpath d='M114 44c2 2 0 5 2 7'/%3E%3Ccircle cx='100' cy='102' r='2'/%3E%3Ccircle cx='44' cy='112' r='1.8'/%3E%3Cpath d='M160 44l5 5M165 44l-5 5'/%3E%3Cpath d='M104 156a6 6 0 0 1 10-2'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 168px 168px;
+}
+
+/* Soft neutral WhatsApp-style doodle surface for studio previews & cards */
+.wa-doodle-surface {
+  background-color: #F5F5F3;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200' fill='none'%3E%3Cg stroke='%2352525B' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round' opacity='0.11'%3E%3C!-- Chat bubble --%3E%3Cpath d='M18 22h18a5 5 0 0 1 5 5v9a5 5 0 0 1-5 5h-9l-6 5v-5h-3a5 5 0 0 1-5-5v-9a5 5 0 0 1 5-5Z'/%3E%3C!-- Mini QR --%3E%3Crect x='84' y='18' width='8' height='8' rx='1.5'/%3E%3Crect x='96' y='18' width='8' height='8' rx='1.5'/%3E%3Crect x='84' y='30' width='8' height='8' rx='1.5'/%3E%3Cpath d='M97 31h6v6h-4'/%3E%3C!-- WiFi --%3E%3Cpath d='M150 28a14 14 0 0 1 20 0'/%3E%3Cpath d='M154 33a8 8 0 0 1 12 0'/%3E%3Ccircle cx='160' cy='38' r='1.5' fill='%2352525B'/%3E%3C!-- Phone --%3E%3Crect x='20' y='82' width='15' height='24' rx='4' transform='rotate(-12 27 94)'/%3E%3Cline x1='25' y1='100' x2='30' y2='99'/%3E%3C!-- Sparkle --%3E%3Cpath d='M74 78l2.2 6 6 2.2-6 2.2-2.2 6-2.2-6-6-2.2 6-2.2 2.2-6Z'/%3E%3C!-- Link --%3E%3Crect x='118' y='74' width='13' height='6.5' rx='3.25' transform='rotate(-35 124 77)'/%3E%3Crect x='125' y='80' width='13' height='6.5' rx='3.25' transform='rotate(-35 131 83)'/%3E%3C!-- Camera --%3E%3Crect x='160' y='82' width='22' height='16' rx='4'/%3E%3Ccircle cx='171' cy='90' r='4'/%3E%3Cpath d='M166 82l2-3h6l2 3'/%3E%3C!-- Coffee --%3E%3Cpath d='M26 148h16v10a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6v-10Z'/%3E%3Cpath d='M42 151h3.5a3 3 0 0 1 0 6H42'/%3E%3C!-- Envelope --%3E%3Crect x='78' y='152' width='22' height='15' rx='3' transform='rotate(7 89 159)'/%3E%3Cpath d='M79 154l10 7 10-4.5'/%3E%3C!-- Pin --%3E%3Cpath d='M138 136a8 8 0 0 1 16 0c0 6.5-8 14-8 14s-8-7.5-8-14Z'/%3E%3Ccircle cx='146' cy='136' r='2.5'/%3E%3C!-- Heart --%3E%3Cpath d='M178 146c-2.5-3-7-2.2-8 1.2-1 3.2 2.3 6.5 8 10.2 5.7-3.7 9-7 8-10.2-1-3.4-5.5-4.2-8-1.2Z'/%3E%3C!-- Squiggle & accents --%3E%3Cpath d='M54 52c2.5-2.5 4.5 2.5 7 0s4.5 2.5 7 0'/%3E%3Cpath d='M108 118c2.5-2.5 4.5 2.5 7 0s4.5 2.5 7 0'/%3E%3Ccircle cx='54' cy='124' r='2'/%3E%3Ccircle cx='126' cy='46' r='1.8'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 200px 200px;
+}
+
+.dark .wa-doodle-surface {
+  background-color: #0D0E11;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200' fill='none'%3E%3Cg stroke='%23E4E4E7' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round' opacity='0.085'%3E%3Cpath d='M18 22h18a5 5 0 0 1 5 5v9a5 5 0 0 1-5 5h-9l-6 5v-5h-3a5 5 0 0 1-5-5v-9a5 5 0 0 1 5-5Z'/%3E%3Crect x='84' y='18' width='8' height='8' rx='1.5'/%3E%3Crect x='96' y='18' width='8' height='8' rx='1.5'/%3E%3Crect x='84' y='30' width='8' height='8' rx='1.5'/%3E%3Cpath d='M97 31h6v6h-4'/%3E%3Cpath d='M150 28a14 14 0 0 1 20 0'/%3E%3Cpath d='M154 33a8 8 0 0 1 12 0'/%3E%3Ccircle cx='160' cy='38' r='1.5' fill='%23E4E4E7'/%3E%3Crect x='20' y='82' width='15' height='24' rx='4' transform='rotate(-12 27 94)'/%3E%3Cline x1='25' y1='100' x2='30' y2='99'/%3E%3Cpath d='M74 78l2.2 6 6 2.2-6 2.2-2.2 6-2.2-6-6-2.2 6-2.2 2.2-6Z'/%3E%3Crect x='118' y='74' width='13' height='6.5' rx='3.25' transform='rotate(-35 124 77)'/%3E%3Crect x='125' y='80' width='13' height='6.5' rx='3.25' transform='rotate(-35 131 83)'/%3E%3Crect x='160' y='82' width='22' height='16' rx='4'/%3E%3Ccircle cx='171' cy='90' r='4'/%3E%3Cpath d='M166 82l2-3h6l2 3'/%3E%3Cpath d='M26 148h16v10a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6v-10Z'/%3E%3Cpath d='M42 151h3.5a3 3 0 0 1 0 6H42'/%3E%3Crect x='78' y='152' width='22' height='15' rx='3' transform='rotate(7 89 159)'/%3E%3Cpath d='M79 154l10 7 10-4.5'/%3E%3Cpath d='M138 136a8 8 0 0 1 16 0c0 6.5-8 14-8 14s-8-7.5-8-14Z'/%3E%3Ccircle cx='146' cy='136' r='2.5'/%3E%3Cpath d='M178 146c-2.5-3-7-2.2-8 1.2-1 3.2 2.3 6.5 8 10.2 5.7-3.7 9-7 8-10.2-1-3.4-5.5-4.2-8-1.2Z'/%3E%3Cpath d='M54 52c2.5-2.5 4.5 2.5 7 0s4.5 2.5 7 0'/%3E%3Cpath d='M108 118c2.5-2.5 4.5 2.5 7 0s4.5 2.5 7 0'/%3E%3Ccircle cx='54' cy='124' r='2'/%3E%3Ccircle cx='126' cy='46' r='1.8'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 200px 200px;
+}
+
+/* Luminous hero ribbon with soft pastel glow + subtle WhatsApp-style doodle overlay */
+.wa-doodle-hero {
+  background-color: #F4F5F7;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220' fill='none'%3E%3Cg stroke='%2318181B' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round' opacity='0.08'%3E%3Cpath d='M20 26h18a5 5 0 0 1 5 5v9a5 5 0 0 1-5 5h-9l-6 5v-5h-3a5 5 0 0 1-5-5v-9a5 5 0 0 1 5-5Z'/%3E%3Crect x='94' y='20' width='8' height='8' rx='1.5'/%3E%3Crect x='106' y='20' width='8' height='8' rx='1.5'/%3E%3Crect x='94' y='32' width='8' height='8' rx='1.5'/%3E%3Cpath d='M107 33h6v6h-4'/%3E%3Cpath d='M166 32a14 14 0 0 1 20 0'/%3E%3Cpath d='M170 37a8 8 0 0 1 12 0'/%3E%3Ccircle cx='176' cy='42' r='1.5' fill='%2318181B'/%3E%3Crect x='26' y='96' width='16' height='25' rx='4' transform='rotate(-11 34 108)'/%3E%3Cpath d='M86 92l2.4 6.5 6.5 2.4-6.5 2.4-2.4 6.5-2.4-6.5-6.5-2.4 6.5-2.4 2.4-6.5Z'/%3E%3Crect x='134' y='86' width='14' height='7' rx='3.5' transform='rotate(-35 141 89)'/%3E%3Crect x='141' y='92' width='14' height='7' rx='3.5' transform='rotate(-35 148 95)'/%3E%3Crect x='176' y='98' width='22' height='16' rx='4'/%3E%3Ccircle cx='187' cy='106' r='4'/%3E%3Cpath d='M34 166h16v10a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6v-10Z'/%3E%3Cpath d='M50 169h3.5a3 3 0 0 1 0 6H50'/%3E%3Crect x='96' y='168' width='22' height='15' rx='3' transform='rotate(6 107 175)'/%3E%3Cpath d='M97 170l10 7 10-4.5'/%3E%3Cpath d='M156 154a8 8 0 0 1 16 0c0 6.5-8 14-8 14s-8-7.5-8-14Z'/%3E%3Ccircle cx='164' cy='154' r='2.5'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(ellipse 55% 65% at 15% 42%, rgba(255, 224, 27, 0.34), transparent 70%),
+    radial-gradient(ellipse 50% 65% at 50% 35%, rgba(147, 197, 253, 0.34), transparent 70%),
+    radial-gradient(ellipse 52% 65% at 86% 42%, rgba(134, 239, 172, 0.36), transparent 70%);
+  background-size: 220px 220px, 100% 100%, 100% 100%, 100% 100%;
+}
+
+.dark .wa-doodle-hero {
+  background-color: #0E0F13;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220' fill='none'%3E%3Cg stroke='%23FFFFFF' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round' opacity='0.065'%3E%3Cpath d='M20 26h18a5 5 0 0 1 5 5v9a5 5 0 0 1-5 5h-9l-6 5v-5h-3a5 5 0 0 1-5-5v-9a5 5 0 0 1 5-5Z'/%3E%3Crect x='94' y='20' width='8' height='8' rx='1.5'/%3E%3Crect x='106' y='20' width='8' height='8' rx='1.5'/%3E%3Crect x='94' y='32' width='8' height='8' rx='1.5'/%3E%3Cpath d='M107 33h6v6h-4'/%3E%3Cpath d='M166 32a14 14 0 0 1 20 0'/%3E%3Cpath d='M170 37a8 8 0 0 1 12 0'/%3E%3Ccircle cx='176' cy='42' r='1.5' fill='%23FFFFFF'/%3E%3Crect x='26' y='96' width='16' height='25' rx='4' transform='rotate(-11 34 108)'/%3E%3Cpath d='M86 92l2.4 6.5 6.5 2.4-6.5 2.4-2.4 6.5-2.4-6.5-6.5-2.4 6.5-2.4 2.4-6.5Z'/%3E%3Crect x='134' y='86' width='14' height='7' rx='3.5' transform='rotate(-35 141 89)'/%3E%3Crect x='141' y='92' width='14' height='7' rx='3.5' transform='rotate(-35 148 95)'/%3E%3Crect x='176' y='98' width='22' height='16' rx='4'/%3E%3Ccircle cx='187' cy='106' r='4'/%3E%3Cpath d='M34 166h16v10a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6v-10Z'/%3E%3Cpath d='M50 169h3.5a3 3 0 0 1 0 6H50'/%3E%3Crect x='96' y='168' width='22' height='15' rx='3' transform='rotate(6 107 175)'/%3E%3Cpath d='M97 170l10 7 10-4.5'/%3E%3Cpath d='M156 154a8 8 0 0 1 16 0c0 6.5-8 14-8 14s-8-7.5-8-14Z'/%3E%3Ccircle cx='164' cy='154' r='2.5'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(ellipse 55% 65% at 15% 42%, rgba(255, 224, 27, 0.14), transparent 70%),
+    radial-gradient(ellipse 50% 65% at 50% 35%, rgba(59, 130, 246, 0.16), transparent 70%),
+    radial-gradient(ellipse 52% 65% at 86% 42%, rgba(34, 197, 94, 0.15), transparent 70%);
+  background-size: 220px 220px, 100% 100%, 100% 100%, 100% 100%;
+}
+
+/* Dark banner WhatsApp-style doodle texture */
+.wa-doodle-dark {
+  background-color: #111111;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200' fill='none'%3E%3Cg stroke='%23FFE01B' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round' opacity='0.11'%3E%3Cpath d='M18 22h18a5 5 0 0 1 5 5v9a5 5 0 0 1-5 5h-9l-6 5v-5h-3a5 5 0 0 1-5-5v-9a5 5 0 0 1 5-5Z'/%3E%3Crect x='84' y='18' width='8' height='8' rx='1.5'/%3E%3Crect x='96' y='18' width='8' height='8' rx='1.5'/%3E%3Crect x='84' y='30' width='8' height='8' rx='1.5'/%3E%3Cpath d='M97 31h6v6h-4'/%3E%3Cpath d='M150 28a14 14 0 0 1 20 0'/%3E%3Cpath d='M154 33a8 8 0 0 1 12 0'/%3E%3Crect x='20' y='82' width='15' height='24' rx='4' transform='rotate(-12 27 94)'/%3E%3Cpath d='M74 78l2.2 6 6 2.2-6 2.2-2.2 6-2.2-6-6-2.2 6-2.2 2.2-6Z'/%3E%3Crect x='118' y='74' width='13' height='6.5' rx='3.25' transform='rotate(-35 124 77)'/%3E%3Crect x='125' y='80' width='13' height='6.5' rx='3.25' transform='rotate(-35 131 83)'/%3E%3Crect x='160' y='82' width='22' height='16' rx='4'/%3E%3Ccircle cx='171' cy='90' r='4'/%3E%3Cpath d='M26 148h16v10a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6v-10Z'/%3E%3Crect x='78' y='152' width='22' height='15' rx='3' transform='rotate(7 89 159)'/%3E%3Cpath d='M138 136a8 8 0 0 1 16 0c0 6.5-8 14-8 14s-8-7.5-8-14Z'/%3E%3Ccircle cx='146' cy='136' r='2.5'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 200px 200px;
+}
+
+/* Serene Sky-Blue Full-Page Canvas with soft radial aura + whisper-quiet WhatsApp-style doodle pattern */
+.sky-doodle-canvas {
+  background-color: #E7F4FE;
+  background-image:
+    radial-gradient(circle at 50% 34%, rgba(255, 255, 255, 0.85) 0%, rgba(224, 242, 254, 0.45) 42%, rgba(186, 230, 253, 0.35) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220' fill='none'%3E%3Cg stroke='%230284C7' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round' opacity='0.075'%3E%3Cpath d='M20 26h18a5 5 0 0 1 5 5v9a5 5 0 0 1-5 5h-9l-6 5v-5h-3a5 5 0 0 1-5-5v-9a5 5 0 0 1 5-5Z'/%3E%3Crect x='94' y='20' width='8' height='8' rx='1.5'/%3E%3Crect x='106' y='20' width='8' height='8' rx='1.5'/%3E%3Crect x='94' y='32' width='8' height='8' rx='1.5'/%3E%3Cpath d='M107 33h6v6h-4'/%3E%3Cpath d='M166 32a14 14 0 0 1 20 0'/%3E%3Cpath d='M170 37a8 8 0 0 1 12 0'/%3E%3Ccircle cx='176' cy='42' r='1.5' fill='%230284C7'/%3E%3Crect x='26' y='96' width='16' height='25' rx='4' transform='rotate(-11 34 108)'/%3E%3Cpath d='M86 92l2.4 6.5 6.5 2.4-6.5 2.4-2.4 6.5-2.4-6.5-6.5-2.4 6.5-2.4 2.4-6.5Z'/%3E%3Crect x='134' y='86' width='14' height='7' rx='3.5' transform='rotate(-35 141 89)'/%3E%3Crect x='141' y='92' width='14' height='7' rx='3.5' transform='rotate(-35 148 95)'/%3E%3Crect x='176' y='98' width='22' height='16' rx='4'/%3E%3Ccircle cx='187' cy='106' r='4'/%3E%3Cpath d='M34 166h16v10a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6v-10Z'/%3E%3Cpath d='M50 169h3.5a3 3 0 0 1 0 6H50'/%3E%3Crect x='96' y='168' width='22' height='15' rx='3' transform='rotate(6 107 175)'/%3E%3Cpath d='M97 170l10 7 10-4.5'/%3E%3Cpath d='M156 154a8 8 0 0 1 16 0c0 6.5-8 14-8 14s-8-7.5-8-14Z'/%3E%3Ccircle cx='164' cy='154' r='2.5'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 100%, 220px 220px;
+}
+
+.dark .sky-doodle-canvas {
+  background-color: #0b0b11;
+  background-image:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.014) 0 1px, transparent 1px 7px),
+    radial-gradient(120% 80% at 50% 0%, transparent 55%, rgba(0, 0, 0, 0.45) 100%),
+    radial-gradient(circle at 50% 30%, rgba(124, 77, 255, 0.16) 0%, rgba(124, 77, 255, 0.05) 36%, transparent 68%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220' fill='none'%3E%3Cg stroke='%23A78BFA' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.055'%3E%3Cpath d='M20 26h18a5 5 0 0 1 5 5v9a5 5 0 0 1-5 5h-9l-6 5v-5h-3a5 5 0 0 1-5-5v-9a5 5 0 0 1 5-5Z'/%3E%3Crect x='94' y='20' width='8' height='8' rx='1.5'/%3E%3Crect x='106' y='20' width='8' height='8' rx='1.5'/%3E%3Crect x='94' y='32' width='8' height='8' rx='1.5'/%3E%3Cpath d='M107 33h6v6h-4'/%3E%3Cpath d='M166 32a14 14 0 0 1 20 0'/%3E%3Cpath d='M170 37a8 8 0 0 1 12 0'/%3E%3Ccircle cx='176' cy='42' r='1.5' fill='%23A78BFA'/%3E%3Crect x='26' y='96' width='16' height='25' rx='4' transform='rotate(-11 34 108)'/%3E%3Cpath d='M86 92l2.4 6.5 6.5 2.4-6.5 2.4-2.4 6.5-2.4-6.5-6.5-2.4 6.5-2.4 2.4-6.5Z'/%3E%3Crect x='134' y='86' width='14' height='7' rx='3.5' transform='rotate(-35 141 89)'/%3E%3Crect x='141' y='92' width='14' height='7' rx='3.5' transform='rotate(-35 148 95)'/%3E%3Crect x='176' y='98' width='22' height='16' rx='4'/%3E%3Ccircle cx='187' cy='106' r='4'/%3E%3Cpath d='M34 166h16v10a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6v-10Z'/%3E%3Cpath d='M50 169h3.5a3 3 0 0 1 0 6H50'/%3E%3Crect x='96' y='168' width='22' height='15' rx='3' transform='rotate(6 107 175)'/%3E%3Cpath d='M97 170l10 7 10-4.5'/%3E%3Cpath d='M156 154a8 8 0 0 1 16 0c0 6.5-8 14-8 14s-8-7.5-8-14Z'/%3E%3Ccircle cx='164' cy='154' r='2.5'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 100%, 100% 100%, 100% 100%, 220px 220px;
+}
+
+.dark .iris-primary-btn {
+  background: linear-gradient(180deg, #8f66ff, #7c4dff) !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+
+.dark .iris-primary-btn:hover {
+  filter: brightness(1.08);
 }
 
 /* Amicro-inspired crisp micro-transitions (compositor-only transform & opacity) */

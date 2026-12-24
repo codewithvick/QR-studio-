@@ -1,16 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, signOut, User } from 'firebase/auth';
 import {
+  ArrowLeft,
   Check,
   ChevronDown,
-  Eye,
+  Folder,
   LogOut,
-  Menu,
   Moon,
-  Plus,
-  QrCode,
   Sun,
-  X,
 } from 'lucide-react';
 import {
   DEFAULT_CONTENT,
@@ -45,16 +42,43 @@ import {
 import { AuthModal } from './components/AuthModal';
 import { BrandLogo } from './components/BrandLogo';
 import { CreatorBadgeWidget } from './components/CreatorBadgeWidget';
-import { HomePage } from './components/HomePage';
 import { MyQRCodesView } from './components/MyQRCodesView';
-import { PreviewPane } from './components/PreviewPane';
 import { RedirectSimulatorModal } from './components/RedirectSimulatorModal';
-import { StepContentForm } from './components/StepContentForm';
-import { StepDesignStudio } from './components/StepDesignStudio';
-import { StepSelectType } from './components/StepSelectType';
+import { SkyQRStudio } from './components/SkyQRStudio';
 
 const STORAGE_KEY = 'qr_studio_items_v2';
 const THEME_KEY = 'qr_studio_theme';
+
+const INITIAL_SKY_DESIGN: QRDesignConfig = {
+  ...DEFAULT_DESIGN,
+  fgColor: '#0284C7',
+  fgColorSecondary: '#2563EB',
+  eyeColor: '#0284C7',
+  frameColor: '#0284C7',
+  bgColor: '#FFFFFF',
+  dotStyle: 'rounded',
+  eyeStyle: 'extra-rounded',
+  frameStyle: 'none',
+  frameLabel: 'SCAN ME',
+  logoPreset: 'none',
+  useGradient: false,
+  errorCorrection: 'M',
+};
+
+const INITIAL_CLEAN_CONTENT: QRContentData = {
+  ...DEFAULT_CONTENT,
+  websiteUrl: '',
+  whatsappCountryCode: '+1',
+  whatsappPhone: '',
+  whatsappMessage: '',
+  wifiSsid: '',
+  wifiPassword: '',
+  wifiEncryption: 'WPA',
+  wifiHidden: false,
+  emailTo: '',
+  phoneNumber: '',
+  smsMessage: '',
+};
 
 function loadLocalItems(): SavedQRItem[] {
   try {
@@ -72,7 +96,6 @@ function loadLocalItems(): SavedQRItem[] {
 }
 
 export default function App() {
-  // Dual-theme state synced cleanly to <html class="dark">
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     try {
       return localStorage.getItem(THEME_KEY) === 'dark';
@@ -108,8 +131,29 @@ export default function App() {
     item?: SavedQRItem;
   } | null>(null);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [folderModalOpen, setFolderModalOpen] = useState(false);
+  const [isDashboardRoute, setIsDashboardRoute] = useState<boolean>(() => {
+    return window.location.pathname.replace(/\/+$/, '') === '/kilolo';
+  });
   const userMenuRef = useRef<HTMLDivElement | null>(null);
+
+  const navigateToRoute = (target: '/' | '/kilolo') => {
+    const nextIsDashboard = target === '/kilolo';
+    setIsDashboardRoute(nextIsDashboard);
+    setFolderModalOpen(false);
+    if (window.location.pathname !== target) {
+      window.history.pushState({}, '', target);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  useEffect(() => {
+    const onPopState = () => {
+      setIsDashboardRoute(window.location.pathname.replace(/\/+$/, '') === '/kilolo');
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (nextUser) => {
@@ -124,7 +168,6 @@ export default function App() {
     return unsub;
   }, []);
 
-  // Close user menu on outside click
   useEffect(() => {
     if (!userMenuOpen) return;
     const handleClick = (e: MouseEvent) => {
@@ -136,13 +179,7 @@ export default function App() {
     return () => document.removeEventListener('mousedown', handleClick);
   }, [userMenuOpen]);
 
-  // Top-level navigation & stepper
-  const [view, setView] = useState<'home' | 'studio' | 'dashboard'>('home');
-  const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [previewMode, setPreviewMode] = useState<'phone' | 'qr'>('phone');
-  const [mobilePreviewOpen, setMobilePreviewOpen] = useState(false);
-
-  // Sync canonical URL, og:url, and dynamic page titles for SEO
+  // Sync SEO canonical URL & title
   useEffect(() => {
     const canonicalHref = window.location.origin + window.location.pathname;
     let canonicalLink = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
@@ -160,15 +197,10 @@ export default function App() {
       document.head.appendChild(ogUrlMeta);
     }
     ogUrlMeta.content = canonicalHref;
-
-    if (view === 'home') {
-      document.title = 'QR Studio – Free QR Code Generator & Design Studio';
-    } else if (view === 'studio') {
-      document.title = 'Create QR Code – Free Custom QR Designer | QR Studio';
-    } else {
-      document.title = 'My QR Codes – Saved Library | QR Studio';
-    }
-  }, [view]);
+    document.title = isDashboardRoute
+      ? 'My QR Codes – QR Studio'
+      : 'QR Studio – Free Instant QR Code Generator';
+  }, [isDashboardRoute]);
 
   // Saved QR records (local for guests, Firestore cloud-synced when signed in)
   const [localItems, setLocalItems] = useState<SavedQRItem[]>(() => loadLocalItems());
@@ -206,24 +238,19 @@ export default function App() {
 
   const savedItems = user ? cloudItems : localItems;
 
-  // Active Studio draft state (defaulting cleanly to List of Links or Website with clean domain)
+  // Active single-canvas QR state (explicit Generate step so QR never flickers while typing)
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [selectedType, setSelectedType] = useState<QRTypeId>('links');
-  const [hoveredType, setHoveredType] = useState<QRTypeId | null>(null);
-  const [qrName, setQrName] = useState<string>('List of Links QR');
-  const [mode, setMode] = useState<QRMode>('dynamic');
-  const [slug, setSlug] = useState<string>('links-ythnxb');
-  const [content, setContent] = useState<QRContentData>({ ...DEFAULT_CONTENT });
-  const [design, setDesign] = useState<QRDesignConfig>({
-    ...DEFAULT_DESIGN,
-    frameLabel: 'VIEW LINKS',
-    logoPreset: 'link',
+  const [selectedType, setSelectedType] = useState<QRTypeId>('website');
+  const [qrName, setQrName] = useState<string>('Website QR');
+  const [mode, setMode] = useState<QRMode>('static');
+  const [slug, setSlug] = useState<string>('site-qr');
+  const [content, setContent] = useState<QRContentData>({
+    ...INITIAL_CLEAN_CONTENT,
   });
+  const [design, setDesign] = useState<QRDesignConfig>({ ...INITIAL_SKY_DESIGN });
+  const [generatedPayload, setGeneratedPayload] = useState<string | null>(null);
 
-  // Quick ephemeral status feedback
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
-
-  // Simulator modal item ID
   const [simulatorItemId, setSimulatorItemId] = useState<string | null>(null);
 
   const flashStatus = (msg: string) => {
@@ -233,12 +260,39 @@ export default function App() {
     }, 2600);
   };
 
-  const activePreviewType = step === 1 && hoveredType ? hoveredType : selectedType;
-
   const encodedData = useMemo(
-    () => getEncodedQRData(activePreviewType, mode, slug, content),
-    [activePreviewType, mode, slug, content]
+    () => getEncodedQRData(selectedType, mode, slug, content),
+    [selectedType, mode, slug, content]
   );
+
+  const handleGenerate = () => {
+    if (selectedType === 'website' && !content.websiteUrl.trim()) {
+      flashStatus('Paste a link first');
+      return;
+    }
+    if (selectedType === 'whatsapp' && !content.whatsappPhone.trim()) {
+      flashStatus('Enter a WhatsApp phone number first');
+      return;
+    }
+    if (selectedType === 'wifi' && !content.wifiSsid.trim()) {
+      flashStatus('Enter your WiFi network name first');
+      return;
+    }
+    if (selectedType === 'email' && !content.emailTo.trim()) {
+      flashStatus('Enter an email address first');
+      return;
+    }
+    if (selectedType === 'phone' && !content.phoneNumber.trim()) {
+      flashStatus('Enter a phone number first');
+      return;
+    }
+    if (selectedType === 'sms' && !content.smsMessage.trim()) {
+      flashStatus('Type a message first');
+      return;
+    }
+
+    setGeneratedPayload(encodedData);
+  };
 
   const openAuthModal = (
     targetMode: 'signin' | 'signup',
@@ -247,33 +301,50 @@ export default function App() {
     setAuthModalMode(targetMode);
     setAuthModalReason(reason);
     setAuthModalOpen(true);
-    setMobileNavOpen(false);
   };
 
   const handleSignOut = async () => {
     await signOut(auth);
     setUserMenuOpen(false);
+    setFolderModalOpen(false);
     setEditingId(null);
     flashStatus('Signed out');
   };
 
-  const handleSelectType = (typeId: QRTypeId, advance = false) => {
+  const handleSelectType = (typeId: QRTypeId) => {
     const meta = QR_TYPE_MAP[typeId];
     setSelectedType(typeId);
-    setHoveredType(null);
-    if (!editingId) {
-      setMode(meta.defaultMode);
-      setQrName(`${meta.title} QR`);
-      setSlug(typeId === 'links' ? 'links-ythnxb' : generateRandomSlug(typeId));
+    setMode('static');
+    setQrName(`${meta.title} QR`);
+    setSlug(generateRandomSlug(typeId));
+    setGeneratedPayload(null);
+    if (typeId === 'whatsapp') {
+      setDesign((prev) => ({
+        ...prev,
+        frameLabel: 'CHAT WITH US',
+        logoPreset: prev.customLogoDataUrl ? 'custom' : 'whatsapp',
+        errorCorrection: 'H',
+      }));
+    } else {
       setDesign((prev) => ({
         ...prev,
         frameLabel: meta.defaultFrameLabel,
-        logoPreset: meta.defaultPresetLogo,
+        logoPreset: prev.customLogoDataUrl ? 'custom' : 'none',
+        errorCorrection: prev.customLogoDataUrl ? 'H' : 'M',
       }));
     }
-    if (advance) {
-      setStep(2);
-    }
+  };
+
+  const handleResetCanvas = () => {
+    setEditingId(null);
+    setSelectedType('website');
+    setMode('static');
+    setQrName('Website QR');
+    setSlug(generateRandomSlug('website'));
+    setContent({ ...INITIAL_CLEAN_CONTENT });
+    setDesign({ ...INITIAL_SKY_DESIGN });
+    setGeneratedPayload(null);
+    navigateToRoute('/');
   };
 
   const handlePatchContent = (patch: Partial<QRContentData>) => {
@@ -284,49 +355,18 @@ export default function App() {
     setDesign((prev) => ({ ...prev, ...patch }));
   };
 
-  const handleLaunchStudio = (initialType?: QRTypeId) => {
-    setEditingId(null);
-    setHoveredType(null);
-    setContent({ ...DEFAULT_CONTENT });
-
-    if (initialType) {
-      const meta = QR_TYPE_MAP[initialType];
-      setSelectedType(initialType);
-      setQrName(`${meta.title} QR`);
-      setMode(meta.defaultMode);
-      setSlug(
-        initialType === 'links' ? 'links-ythnxb' : generateRandomSlug(initialType)
-      );
-      setDesign({
-        ...DEFAULT_DESIGN,
-        frameLabel: meta.defaultFrameLabel,
-        logoPreset: meta.defaultPresetLogo,
-      });
-      setStep(2);
-      setPreviewMode('phone');
-    } else {
-      setSelectedType('links');
-      setQrName('List of Links QR');
-      setMode('dynamic');
-      setSlug('links-ythnxb');
-      setDesign({ ...DEFAULT_DESIGN, frameLabel: 'VIEW LINKS', logoPreset: 'link' });
-      setStep(1);
-      setPreviewMode('phone');
-    }
-
-    setView('studio');
-    setMobileNavOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
   const saveStudioDraftToCloud = async (targetUser: User) => {
-    const finalName =
-      qrName.trim() || `${QR_TYPE_MAP[selectedType]?.title || 'Custom'} QR`;
+    const derivedName =
+      selectedType === 'website' && content.websiteUrl.trim()
+        ? content.websiteUrl.replace(/^https?:\/\//i, '').slice(0, 42)
+        : selectedType === 'wifi' && content.wifiSsid.trim()
+          ? `WiFi · ${content.wifiSsid.trim().slice(0, 34)}`
+          : qrName.trim() || `${QR_TYPE_MAP[selectedType]?.title || 'Custom'} QR`;
     const finalSlug = finalizeSlug(slug || generateRandomSlug(selectedType));
 
     if (editingId) {
       await updateCloudQRCode(editingId, {
-        name: finalName,
+        name: derivedName,
         type: selectedType,
         mode,
         slug: finalSlug,
@@ -335,7 +375,7 @@ export default function App() {
       });
     } else {
       const newId = await createCloudQRCode(targetUser.uid, {
-        name: finalName,
+        name: derivedName,
         type: selectedType,
         mode,
         slug: finalSlug,
@@ -373,20 +413,25 @@ export default function App() {
         return;
       }
 
-      const filenameBase = qrName.trim() || `qr-studio-${selectedType}`;
-      const payload = getEncodedQRData(selectedType, mode, slug, content);
+      const filenameBase =
+        selectedType === 'website' && content.websiteUrl.trim()
+          ? content.websiteUrl.replace(/^https?:\/\//i, '').replace(/[^a-z0-9-_]+/gi, '-').slice(0, 32)
+          : selectedType === 'wifi' && content.wifiSsid.trim()
+            ? `wifi-${content.wifiSsid.trim().replace(/[^a-z0-9-_]+/gi, '-').slice(0, 28)}`
+            : qrName.trim() || `qr-studio-${selectedType}`;
+      const payload =
+        generatedPayload || getEncodedQRData(selectedType, mode, slug, content);
       if (format === 'svg') {
         await downloadQRAsSvg(payload, design, filenameBase);
       } else {
         await downloadQRAsPng(payload, design, filenameBase, 2048);
       }
 
-      // Automatically save/update to the user's free cloud library on download
       await saveStudioDraftToCloud(targetUser);
       flashStatus(
         format === 'svg'
-          ? 'Downloaded SVG & saved to your library'
-          : 'Downloaded PNG & saved to your library'
+          ? 'Downloaded SVG & saved to My QRs'
+          : 'Downloaded PNG & saved to My QRs'
       );
     } finally {
       setExportingFormat(null);
@@ -413,10 +458,10 @@ export default function App() {
       const { format, source, item } = pendingDownload;
       setPendingDownload(null);
       executeDownload(format, source, signedInUser, item).catch(() => {
-        flashStatus('Signed in — click download to save your file');
+        flashStatus('Signed in — tap Download to save your QR');
       });
     } else {
-      flashStatus('Signed in — ready to download & sync');
+      flashStatus('Signed in');
     }
   };
 
@@ -437,18 +482,19 @@ export default function App() {
   };
 
   const handleEditSaved = (item: SavedQRItem) => {
+    const loadedContent = { ...DEFAULT_CONTENT, ...item.content };
     setEditingId(item.id);
     setSelectedType(item.type);
-    setHoveredType(null);
     setQrName(item.name);
     setMode(item.mode);
     setSlug(item.slug);
-    setContent({ ...DEFAULT_CONTENT, ...item.content });
-    setDesign({ ...DEFAULT_DESIGN, ...item.design });
-    setStep(2);
-    setPreviewMode('phone');
-    setView('studio');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setContent(loadedContent);
+    setDesign({ ...INITIAL_SKY_DESIGN, ...item.design });
+    setGeneratedPayload(
+      getEncodedQRData(item.type, item.mode, item.slug, loadedContent)
+    );
+    navigateToRoute('/');
+    flashStatus(`Loaded "${item.name}"`);
   };
 
   const handleDuplicateSaved = async (item: SavedQRItem) => {
@@ -463,10 +509,9 @@ export default function App() {
         design: item.design,
         active: item.active,
       });
-      flashStatus('Duplicated in cloud');
+      flashStatus('Duplicated QR code');
       return;
     }
-
     const now = new Date().toISOString();
     const copy: SavedQRItem = {
       ...item,
@@ -484,13 +529,11 @@ export default function App() {
   const handleDeleteSaved = async (id: string) => {
     if (editingId === id) setEditingId(null);
     if (simulatorItemId === id) setSimulatorItemId(null);
-
     if (user) {
       await deleteCloudQRCode(id);
-      flashStatus('Deleted from cloud');
+      flashStatus('Deleted QR code');
       return;
     }
-
     setLocalItems((prev) => prev.filter((item) => item.id !== id));
     flashStatus('Deleted QR code');
   };
@@ -498,12 +541,10 @@ export default function App() {
   const handleToggleActive = async (id: string) => {
     const target = savedItems.find((i) => i.id === id);
     if (!target) return;
-
     if (user) {
       await toggleCloudQRCodeActive(id, !target.active);
       return;
     }
-
     setLocalItems((prev) =>
       prev.map((item) =>
         item.id === id ? { ...item, active: !item.active } : item
@@ -517,7 +558,6 @@ export default function App() {
       flashStatus('Recorded scan (+1)');
       return;
     }
-
     setLocalItems((prev) =>
       prev.map((item) =>
         item.id === id ? { ...item, scans: item.scans + 1 } : item
@@ -530,9 +570,7 @@ export default function App() {
     setSimulatorItemId(item.id);
     if (item.mode === 'static' || item.active) {
       if (user) {
-        incrementCloudQRCodeScan(item.id).catch(() => {
-          // logged
-        });
+        incrementCloudQRCodeScan(item.id).catch(() => {});
       } else {
         setLocalItems((prev) =>
           prev.map((entry) =>
@@ -548,471 +586,233 @@ export default function App() {
     [savedItems, simulatorItemId]
   );
 
-  const handleStepClick = (targetStep: 1 | 2 | 3) => {
-    setStep(targetStep);
-    if (targetStep === 3) {
-      setPreviewMode('qr');
-    }
-  };
-
   const userInitials = getMonogramInitials(
     user?.displayName || user?.email || 'QS'
   );
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAFAFA] dark:bg-[#09090B] text-[#111111] dark:text-[#FAFAFA] transition-colors duration-150">
-      {/* Sticky Minimalist Top Bar */}
-      <header className="sticky top-0 z-40 h-15 bg-white/92 dark:bg-[#0C0C0F]/92 backdrop-blur-md border-b border-[#E5E7EB] dark:border-[#222228]">
-        <div className="max-w-[1360px] mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
-          {/* Zone 1: Clean QR Studio Brand Logo */}
-          <button
-            type="button"
-            onClick={() => {
-              setView('home');
-              setMobileNavOpen(false);
-            }}
-            className="flex items-center text-left whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] dark:focus-visible:ring-white rounded-lg"
-          >
-            <BrandLogo size="md" />
-          </button>
+    <div className="min-h-screen flex flex-col sky-doodle-canvas text-[#0C2D48] dark:text-white transition-colors duration-200">
+      {/* Floating Status Toast (Visible on both desktop & mobile without crowding nav) */}
+      {statusMessage && (
+        <div
+          role="status"
+          className="fixed top-4 left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/95 dark:bg-[#12131a]/95 border border-[#BAE6FD] dark:border-white/[0.12] text-[12.5px] font-medium text-[#0C2D48] dark:text-white shadow-[0_12px_32px_rgba(2,132,199,0.16)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.55)] backdrop-blur-md amicro-dropdown-in whitespace-nowrap"
+        >
+          <Check className="w-3.5 h-3.5 text-[#16A34A] dark:text-[#8f66ff] shrink-0" />
+          <span>{statusMessage}</span>
+        </div>
+      )}
 
-          {/* Zone 2: Desktop Primary Navigation */}
-          <nav
-            aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-1 p-1 rounded-xl bg-[#F4F4F5] dark:bg-[#16161B]"
-          >
+      {/* Ultra-Minimal Floating Top Bar (Iris obsidian glass in dark mode) */}
+      <header className="w-full px-4 sm:px-7 pt-4 sm:pt-5 flex items-center justify-between gap-3 z-30">
+        <button
+          type="button"
+          onClick={handleResetCanvas}
+          title="Reset to new link QR"
+          className="flex items-center text-left whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284C7] dark:focus-visible:ring-[#8f66ff] rounded-xl"
+        >
+          <BrandLogo size="sm" />
+        </button>
+
+        <div className="flex items-center gap-2 shrink-0">
+          {/* Folder Button — ONLY visible when signed in (or Back button on /kilolo) */}
+          {isDashboardRoute ? (
             <button
               type="button"
-              onClick={() => setView('home')}
-              className={`h-8 px-3.5 rounded-lg text-[13px] font-medium transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                view === 'home'
-                  ? 'bg-white dark:bg-[#27272E] text-[#111111] dark:text-white shadow-xs'
-                  : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-white'
-              }`}
+              onClick={() => navigateToRoute('/')}
+              className="h-9 px-3.5 rounded-full bg-white/85 dark:bg-[#12131a]/90 border border-white/90 dark:border-white/[0.08] hover:bg-white dark:hover:bg-[#1b1c26] text-[#0369A1] dark:text-[#c8c8d4] dark:hover:text-white text-[12.5px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer backdrop-blur-md shadow-2xs whitespace-nowrap"
             >
-              Home
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Generator</span>
             </button>
+          ) : user ? (
             <button
               type="button"
-              onClick={() => setView('studio')}
-              className={`h-8 px-3.5 rounded-lg text-[13px] font-medium transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                view === 'studio'
-                  ? 'bg-white dark:bg-[#27272E] text-[#111111] dark:text-white shadow-xs'
-                  : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-white'
-              }`}
+              onClick={() => setFolderModalOpen(true)}
+              className="h-9 px-3.5 rounded-full bg-white/80 dark:bg-[#12131a]/90 border border-white/90 dark:border-white/[0.08] hover:bg-white dark:hover:bg-[#1b1c26] text-[#0369A1] dark:text-[#c8c8d4] dark:hover:text-white text-[12.5px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer backdrop-blur-md shadow-2xs whitespace-nowrap"
             >
-              Studio
-            </button>
-            <button
-              type="button"
-              onClick={() => setView('dashboard')}
-              className={`h-8 px-3.5 rounded-lg text-[13px] font-medium transition-all cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
-                view === 'dashboard'
-                  ? 'bg-white dark:bg-[#27272E] text-[#111111] dark:text-white shadow-xs'
-                  : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-white'
-              }`}
-            >
-              My QR Codes
-              <span className="font-mono text-[11.5px] opacity-65 tabular-nums">
+              <Folder className="w-3.5 h-3.5 fill-[#BAE6FD]/60 dark:fill-[#7c4dff]/35 dark:text-[#8f66ff]" />
+              <span>My QRs</span>
+              <span className="font-mono text-[11px] opacity-75 tabular-nums">
                 {savedItems.length}
               </span>
             </button>
-          </nav>
+          ) : null}
 
-          {/* Zone 3: Status, Theme Toggle, Auth / User Menu */}
-          <div className="flex items-center gap-2 shrink-0">
-            {statusMessage && (
-              <div
-                role="status"
-                className="hidden xl:inline-flex items-center gap-1.5 text-[12px] font-medium text-[#16A34A] dark:text-[#4ADE80] whitespace-nowrap mr-1"
-              >
-                <Check className="w-3.5 h-3.5" />
-                {statusMessage}
-              </div>
+          {/* Theme Toggle */}
+          <button
+            type="button"
+            onClick={() => setDarkMode((d) => !d)}
+            aria-label={darkMode ? 'Switch to light sky mode' : 'Switch to dark mode'}
+            className="w-9 h-9 rounded-full bg-white/75 dark:bg-[#12131a]/90 border border-white/90 dark:border-white/[0.08] hover:bg-white dark:hover:bg-[#1b1c26] text-[#0369A1] dark:text-[#c8c8d4] dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer backdrop-blur-md shadow-2xs shrink-0"
+          >
+            {darkMode ? (
+              <Sun key="sun" className="w-4 h-4 amicro-icon-swap" strokeWidth={1.75} />
+            ) : (
+              <Moon key="moon" className="w-4 h-4 amicro-icon-swap" strokeWidth={1.75} />
             )}
+          </button>
 
-            <button
-              type="button"
-              onClick={() => setDarkMode((d) => !d)}
-              aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
-              title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="w-9 h-9 rounded-xl border border-[#E5E7EB] dark:border-[#242429] bg-white dark:bg-[#141418] text-[#3F3F46] dark:text-[#E4E4E7] hover:border-[#111111] dark:hover:border-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
-            >
-              {darkMode ? (
-                <Sun key="sun" className="w-4 h-4 amicro-icon-swap" strokeWidth={1.75} />
-              ) : (
-                <Moon key="moon" className="w-4 h-4 amicro-icon-swap" strokeWidth={1.75} />
-              )}
-            </button>
-
-            {/* Auth Controls */}
-            {user ? (
-              <div ref={userMenuRef} className="relative">
-                <button
-                  type="button"
-                  onClick={() => setUserMenuOpen((v) => !v)}
-                  aria-expanded={userMenuOpen}
-                  className="h-9 pl-1.5 pr-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#242429] bg-white dark:bg-[#141418] hover:border-[#111111] dark:hover:border-white inline-flex items-center gap-2 transition-colors cursor-pointer"
-                >
-                  {user.photoURL ? (
-                    <img
-                      src={user.photoURL}
-                      alt={user.displayName || 'Account'}
-                      referrerPolicy="no-referrer"
-                      className="w-6 h-6 rounded-lg object-cover"
-                    />
-                  ) : (
-                    <span className="w-6 h-6 rounded-lg bg-[#111111] dark:bg-white text-white dark:text-[#111111] text-[10.5px] font-semibold flex items-center justify-center">
-                      {userInitials}
-                    </span>
-                  )}
-                  <span className="hidden sm:inline text-[12.5px] font-medium text-[#111111] dark:text-white max-w-[100px] truncate">
-                    {user.displayName?.split(' ')[0] || 'Account'}
-                  </span>
-                  <ChevronDown
-                    className={`w-3.5 h-3.5 text-[#71717A] transition-transform duration-150 ${
-                      userMenuOpen ? 'rotate-180' : ''
-                    }`}
+          {/* Account Pill (Iris crisp white .btn-open style for Sign In in dark mode) */}
+          {user ? (
+            <div ref={userMenuRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setUserMenuOpen((v) => !v)}
+                aria-expanded={userMenuOpen}
+                className="h-9 pl-1.5 pr-2.5 rounded-full bg-white/85 dark:bg-[#12131a]/90 border border-white/90 dark:border-white/[0.08] hover:bg-white dark:hover:bg-[#1b1c26] inline-flex items-center gap-2 transition-colors cursor-pointer backdrop-blur-md shadow-2xs"
+              >
+                {user.photoURL ? (
+                  <img
+                    src={user.photoURL}
+                    alt={user.displayName || 'Account'}
+                    referrerPolicy="no-referrer"
+                    className="w-6 h-6 rounded-full object-cover"
                   />
-                </button>
+                ) : (
+                  <span className="w-6 h-6 rounded-full bg-[#0284C7] dark:bg-[#7c4dff] text-white text-[10.5px] font-semibold flex items-center justify-center">
+                    {userInitials}
+                  </span>
+                )}
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-[#0369A1] dark:text-[#c8c8d4] transition-transform duration-150 ${
+                    userMenuOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
 
-                {userMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-white dark:bg-[#141418] border border-[#E5E7EB] dark:border-[#242429] shadow-[0_16px_44px_rgba(0,0,0,0.14)] p-1.5 z-50 amicro-dropdown-in">
-                    <div className="px-3 py-2 border-b border-[#F4F4F5] dark:border-[#222228]">
-                      <div className="text-[13px] font-semibold text-[#111111] dark:text-white truncate">
-                        {user.displayName || 'QR Studio Member'}
-                      </div>
-                      <div className="text-[11.5px] text-[#71717A] dark:text-[#A1A1AA] truncate">
-                        {user.email}
-                      </div>
+              {userMenuOpen && (
+                <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-white dark:bg-[#12131a] border border-[#BAE6FD] dark:border-white/[0.08] shadow-[0_16px_44px_rgba(2,132,199,0.18)] dark:shadow-[0_18px_48px_rgba(0,0,0,0.65)] p-1.5 z-50 amicro-dropdown-in">
+                  <div className="px-3 py-2 border-b border-[#E0F2FE] dark:border-white/[0.06]">
+                    <div className="text-[13px] font-semibold text-[#0C2D48] dark:text-white truncate">
+                      {user.displayName || 'QR Studio Member'}
                     </div>
-                    <div className="py-1">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setView('dashboard');
-                          setUserMenuOpen(false);
-                        }}
-                        className="w-full px-3 py-2 rounded-xl text-left text-[12.5px] font-medium text-[#18181B] dark:text-[#E4E4E7] hover:bg-[#F4F4F5] dark:hover:bg-[#1E1E24] flex items-center justify-between transition-colors cursor-pointer"
-                      >
-                        <span className="inline-flex items-center gap-2">
-                          <QrCode className="w-3.5 h-3.5" />
-                          My QR Codes
-                        </span>
-                        <span className="font-mono text-[11px] text-[#71717A] tabular-nums">
-                          {savedItems.length}
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleSignOut}
-                        className="w-full px-3 py-2 rounded-xl text-left text-[12.5px] font-medium text-[#DC2626] hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center gap-2 transition-colors cursor-pointer"
-                      >
-                        <LogOut className="w-3.5 h-3.5" />
-                        Sign Out
-                      </button>
+                    <div className="text-[11.5px] text-[#5B87A8] dark:text-[#A3A3B2] truncate">
+                      {user.email}
                     </div>
                   </div>
-                )}
-              </div>
-            ) : (
-              <div className="hidden sm:flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => openAuthModal('signin')}
-                  className="h-9 px-3 rounded-xl text-[13px] font-medium text-[#52525B] dark:text-[#D4D4D8] hover:text-[#111111] dark:hover:text-white transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  Sign In
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openAuthModal('signup')}
-                  className="h-9 px-3.5 rounded-xl bg-[#111111] dark:bg-white text-white dark:text-[#111111] text-[13px] font-medium hover:opacity-90 active:scale-[0.985] transition-all cursor-pointer whitespace-nowrap"
-                >
-                  Sign Up
-                </button>
-              </div>
-            )}
-
-            {/* Mobile menu toggle */}
+                  <div className="py-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFolderModalOpen(true);
+                        setUserMenuOpen(false);
+                      }}
+                      className="w-full px-3 py-2 rounded-xl text-left text-[12.5px] font-medium text-[#0C2D48] dark:text-[#c8c8d4] hover:bg-[#F0F9FF] dark:hover:bg-white/[0.06] dark:hover:text-white flex items-center justify-between transition-colors cursor-pointer"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <Folder className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#8f66ff]" />
+                        My QR Folder
+                      </span>
+                      <span className="font-mono text-[11px] opacity-70 tabular-nums">
+                        {savedItems.length}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSignOut}
+                      className="w-full px-3 py-2 rounded-xl text-left text-[12.5px] font-medium text-[#DC2626] dark:text-[#F87171] hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center gap-2 transition-colors cursor-pointer"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      Sign Out
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
             <button
               type="button"
-              onClick={() => setMobileNavOpen((v) => !v)}
-              aria-label="Toggle navigation menu"
-              className="md:hidden w-9 h-9 rounded-xl border border-[#E5E7EB] dark:border-[#242429] bg-white dark:bg-[#141418] text-[#111111] dark:text-white flex items-center justify-center cursor-pointer"
+              onClick={() => openAuthModal('signin')}
+              className="h-9 px-4 rounded-full bg-white/85 dark:bg-white border border-white/95 dark:border-white hover:bg-white dark:hover:bg-white/90 text-[#0369A1] dark:text-[#0b0b11] text-[12.5px] font-semibold transition-colors cursor-pointer backdrop-blur-xs shadow-2xs whitespace-nowrap"
             >
-              {mobileNavOpen ? (
-                <X className="w-4 h-4 amicro-icon-swap" />
-              ) : (
-                <Menu className="w-4 h-4 amicro-icon-swap" />
-              )}
+              Sign In
             </button>
-          </div>
+          )}
         </div>
-
-        {/* Mobile Dropdown Navigation */}
-        {mobileNavOpen && (
-          <div className="md:hidden border-b border-[#E5E7EB] dark:border-[#222228] bg-white dark:bg-[#0E0E12] px-4 py-3 space-y-2 amicro-dropdown-in">
-            <div className="grid grid-cols-3 gap-1.5">
-              {(
-                [
-                  { id: 'home' as const, label: 'Home' },
-                  { id: 'studio' as const, label: 'Studio' },
-                  { id: 'dashboard' as const, label: `My QRs (${savedItems.length})` },
-                ]
-              ).map((navItem) => (
-                <button
-                  key={navItem.id}
-                  type="button"
-                  onClick={() => {
-                    setView(navItem.id);
-                    setMobileNavOpen(false);
-                  }}
-                  className={`h-9 rounded-xl text-[12.5px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                    view === navItem.id
-                      ? 'bg-[#111111] dark:bg-white text-white dark:text-[#111111]'
-                      : 'bg-[#F4F4F5] dark:bg-[#18181C] text-[#3F3F46] dark:text-[#D4D4D8]'
-                  }`}
-                >
-                  {navItem.label}
-                </button>
-              ))}
-            </div>
-            {!user && (
-              <div className="grid grid-cols-2 gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => openAuthModal('signin')}
-                  className="h-9 rounded-xl border border-[#E5E7EB] dark:border-[#27272D] text-[12.5px] font-medium text-[#111111] dark:text-white cursor-pointer"
-                >
-                  Sign In
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openAuthModal('signup')}
-                  className="h-9 rounded-xl bg-[#111111] dark:bg-white text-white dark:text-[#111111] text-[12.5px] font-medium cursor-pointer"
-                >
-                  Sign Up Free
-                </button>
-              </div>
-            )}
-          </div>
-        )}
       </header>
 
-      {/* Main Content */}
-      <main className="flex-1 max-w-[1360px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7">
-        {view === 'home' && (
-          <HomePage
-            isSignedIn={Boolean(user)}
-            onLaunchStudio={handleLaunchStudio}
-            onOpenDashboard={() => setView('dashboard')}
-            onOpenAuth={openAuthModal}
-          />
-        )}
-
-        {view === 'studio' && (
-          <div className="space-y-5">
-            {/* 3-Step Horizontal Stepper */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E5E7EB] dark:border-[#242429]">
-              <ol className="flex items-center gap-2 sm:gap-3.5 overflow-x-auto pb-0.5 sm:pb-0">
-                {(
-                  [
-                    { num: 1 as const, label: 'Pick Type' },
-                    { num: 2 as const, label: 'Add Info' },
-                    { num: 3 as const, label: 'Design & Download' },
-                  ]
-                ).map((item, idx) => {
-                  const isCurrent = step === item.num;
-                  const isCompleted = step > item.num;
-                  return (
-                    <li key={item.num} className="flex items-center gap-2 sm:gap-3.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => handleStepClick(item.num)}
-                        className={`inline-flex items-center gap-2 text-[13px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                          isCurrent
-                            ? 'text-[#111111] dark:text-white'
-                            : isCompleted
-                              ? 'text-[#52525B] dark:text-[#D4D4D8] hover:text-[#111111] dark:hover:text-white'
-                              : 'text-[#A1A1AA] dark:text-[#71717A] hover:text-[#52525B] dark:hover:text-[#D4D4D8]'
-                        }`}
-                      >
-                        <span
-                          className={`w-6 h-6 rounded-full text-[11px] font-mono font-semibold flex items-center justify-center transition-colors ${
-                            isCurrent
-                              ? 'bg-[#111111] dark:bg-white text-white dark:text-[#111111]'
-                              : isCompleted
-                                ? 'bg-[#E4E4E7] dark:bg-[#27272D] text-[#111111] dark:text-white'
-                                : 'border border-[#D4D4D8] dark:border-[#3F3F46] text-[#71717A]'
-                          }`}
-                        >
-                          {isCompleted ? <Check className="w-3.5 h-3.5" /> : item.num}
-                        </span>
-                        <span>{item.label}</span>
-                      </button>
-                      {idx < 2 && (
-                        <span
-                          aria-hidden="true"
-                          className="w-5 h-px bg-[#E5E7EB] dark:bg-[#27272D]"
-                        />
-                      )}
-                    </li>
-                  );
-                })}
-              </ol>
-
-              <div className="flex items-center gap-2 self-start sm:self-auto">
-                {/* Mobile / Tablet Quick Preview Drawer Toggle */}
-                <button
-                  type="button"
-                  onClick={() => setMobilePreviewOpen((v) => !v)}
-                  className="lg:hidden inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-[#E5E7EB] dark:border-[#242429] bg-white dark:bg-[#121215] text-[12px] font-medium text-[#111111] dark:text-white cursor-pointer whitespace-nowrap"
-                >
-                  <Eye className="w-3.5 h-3.5" />
-                  {mobilePreviewOpen ? 'Hide Preview' : 'Live Preview'}
-                </button>
-
-                {editingId && (
-                  <button
-                    type="button"
-                    onClick={() => handleLaunchStudio()}
-                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-[#E5E7EB] dark:border-[#242429] bg-white dark:bg-[#121215] text-[12px] font-medium text-[#52525B] dark:text-[#D4D4D8] hover:text-[#111111] dark:hover:text-white transition-colors cursor-pointer whitespace-nowrap"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    Start New QR
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Collapsible Mobile Live Preview above form when toggled on < lg */}
-            {mobilePreviewOpen && (
-              <div className="lg:hidden amicro-dropdown-in">
-                <PreviewPane
-                  previewMode={previewMode}
-                  onChangePreviewMode={setPreviewMode}
-                  activeType={activePreviewType}
-                  isHoverPreviewing={Boolean(step === 1 && hoveredType)}
-                  slug={slug}
-                  encodedData={encodedData}
-                  content={content}
-                  design={design}
-                  isSignedIn={Boolean(user)}
-                  exportingFormat={exportingFormat}
-                  onRequestDownload={(fmt) => handleRequestDownload(fmt, 'studio')}
-                />
-              </div>
-            )}
-
-            {/* 2-Column Responsive Workspace */}
-            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_344px] xl:grid-cols-[minmax(0,1fr)_364px] gap-6 xl:gap-8 items-start">
-              <div className="min-w-0">
-                {step === 1 && (
-                  <StepSelectType
-                    selectedType={selectedType}
-                    onSelectType={handleSelectType}
-                    onHoverType={setHoveredType}
-                  />
-                )}
-
-                {step === 2 && (
-                  <StepContentForm
-                    qrName={qrName}
-                    onChangeQrName={setQrName}
-                    type={selectedType}
-                    content={content}
-                    onChangeContent={handlePatchContent}
-                    onApplyLogoToQR={(logoDataUrl) => {
-                      handlePatchDesign({
-                        logoPreset: 'custom',
-                        customLogoDataUrl: logoDataUrl,
-                        errorCorrection: 'H',
-                      });
-                      flashStatus('Logo added to your QR code');
-                    }}
-                    onBack={() => setStep(1)}
-                    onNext={() => {
-                      setStep(3);
-                      setPreviewMode('qr');
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                  />
-                )}
-
-                {step === 3 && (
-                  <StepDesignStudio
-                    design={design}
-                    onChangeDesign={handlePatchDesign}
-                    onBack={() => setStep(2)}
-                    onRequestDownload={(fmt) => handleRequestDownload(fmt, 'studio')}
-                    isSignedIn={Boolean(user)}
-                  />
-                )}
-              </div>
-
-              <div className={mobilePreviewOpen ? 'hidden lg:block' : 'block'}>
-                <PreviewPane
-                  previewMode={previewMode}
-                  onChangePreviewMode={setPreviewMode}
-                  activeType={activePreviewType}
-                  isHoverPreviewing={Boolean(step === 1 && hoveredType)}
-                  slug={slug}
-                  encodedData={encodedData}
-                  content={content}
-                  design={design}
-                  isSignedIn={Boolean(user)}
-                  exportingFormat={exportingFormat}
-                  onRequestDownload={(fmt) => handleRequestDownload(fmt, 'studio')}
-                />
-              </div>
-            </div>
+      {/* Main Content: Either Single-Canvas Instant QR Generator (/) or Folder Dashboard (/kilolo) */}
+      {isDashboardRoute ? (
+        <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 pt-5 pb-24">
+          <div className="amicro-modal-in">
+            <MyQRCodesView
+              items={savedItems}
+              isSignedIn={Boolean(user)}
+              isLoadingCloud={isLoadingCloud}
+              onCreateNew={handleResetCanvas}
+              onEdit={handleEditSaved}
+              onDuplicate={handleDuplicateSaved}
+              onDelete={handleDeleteSaved}
+              onToggleActive={handleToggleActive}
+              onOpenSimulator={handleOpenSimulator}
+              onRequestDownload={(item, fmt) =>
+                handleRequestDownload(fmt, 'saved', item)
+              }
+              onOpenAuth={(m) => openAuthModal(m, 'default')}
+              onSeedCloudSamples={handleSeedCloudSamples}
+            />
           </div>
-        )}
-
-        {view === 'dashboard' && (
-          <MyQRCodesView
-            items={savedItems}
+        </main>
+      ) : (
+        <main className="flex-1 flex flex-col items-center justify-center px-3.5 sm:px-4 pb-28 sm:pb-20 pt-3 sm:pt-2">
+          <SkyQRStudio
+            selectedType={selectedType}
+            content={content}
+            design={design}
+            slug={slug}
+            draftPayload={encodedData}
+            generatedPayload={generatedPayload}
             isSignedIn={Boolean(user)}
-            isLoadingCloud={isLoadingCloud}
-            onCreateNew={() => handleLaunchStudio()}
-            onEdit={handleEditSaved}
-            onDuplicate={handleDuplicateSaved}
-            onDelete={handleDeleteSaved}
-            onToggleActive={handleToggleActive}
-            onOpenSimulator={handleOpenSimulator}
-            onRequestDownload={(item, fmt) => handleRequestDownload(fmt, 'saved', item)}
-            onOpenAuth={(m) => openAuthModal(m, 'default')}
-            onSeedCloudSamples={handleSeedCloudSamples}
+            exportingFormat={exportingFormat}
+            onSelectType={handleSelectType}
+            onChangeContent={handlePatchContent}
+            onChangeDesign={handlePatchDesign}
+            onGenerate={handleGenerate}
+            onRequestDownload={(fmt) => handleRequestDownload(fmt, 'studio')}
           />
-        )}
-      </main>
+        </main>
+      )}
 
-      {/* Quiet minimal footer */}
-      <footer className="border-t border-[#E5E7EB] dark:border-[#222228] mt-12 pb-16 sm:pb-6">
-        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[12px] text-[#71717A] dark:text-[#A1A1AA]">
-          <div className="flex items-center gap-2">
-            <BrandLogo size="sm" />
-            <span aria-hidden="true">·</span>
-            <span>100% Free &amp; Community-Supported</span>
+      {/* Folder-Style Modal Overlay when clicking the Folder icon while signed in */}
+      {folderModalOpen && !isDashboardRoute && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[#07182B]/45 dark:bg-black/65 backdrop-blur-sm amicro-backdrop-in"
+          onClick={() => setFolderModalOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-4xl max-h-[86vh] overflow-y-auto studio-scroll amicro-modal-in"
+          >
+            <MyQRCodesView
+              items={savedItems}
+              isSignedIn={Boolean(user)}
+              isLoadingCloud={isLoadingCloud}
+              onCreateNew={() => {
+                setFolderModalOpen(false);
+                handleResetCanvas();
+              }}
+              onEdit={handleEditSaved}
+              onDuplicate={handleDuplicateSaved}
+              onDelete={handleDeleteSaved}
+              onToggleActive={handleToggleActive}
+              onOpenSimulator={handleOpenSimulator}
+              onRequestDownload={(item, fmt) =>
+                handleRequestDownload(fmt, 'saved', item)
+              }
+              onOpenAuth={(m) => {
+                setFolderModalOpen(false);
+                openAuthModal(m, 'default');
+              }}
+              onSeedCloudSamples={handleSeedCloudSamples}
+              onClose={() => setFolderModalOpen(false)}
+            />
           </div>
-          <span>
-            Built by{' '}
-            <a
-              href="https://github.com/codewithvick"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-semibold text-[#111111] dark:text-white hover:underline"
-            >
-              CodeWithVick
-            </a>{' '}
-            · Create, design, and download custom QR codes free
-          </span>
         </div>
-      </footer>
+      )}
 
       {/* Floating Creator Attribution Popover Widget */}
-      <CreatorBadgeWidget onOpenDashboard={() => setView('dashboard')} />
+      <CreatorBadgeWidget />
 
       {/* Sign Up / Sign In Modal */}
       <AuthModal

@@ -181,8 +181,8 @@ export function PhonePreview({
 
       case 'whatsapp':
         return (
-          <div className="flex flex-col h-full bg-[#F5F5F2]">
-            <div className="px-3.5 py-2.5 bg-white border-b border-[#EFEFEF] flex items-center gap-2.5">
+          <div className="flex flex-col h-full wa-doodle-chat">
+            <div className="px-3.5 py-2.5 bg-white/95 backdrop-blur-xs border-b border-[#E5E0D8] flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-full bg-[#25D366] text-white flex items-center justify-center shrink-0 shadow-xs">
                 <WhatsAppIcon className="w-4.5 h-4.5" />
               </div>
@@ -196,17 +196,40 @@ export function PhonePreview({
               </div>
             </div>
             <div className="flex-1 p-3.5 flex flex-col justify-end space-y-2.5">
-              <div className="self-start max-w-[85%] rounded-2xl rounded-tl-sm bg-white px-3 py-2 text-[11.5px] text-[#3F3F46] shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+              <div className="self-start max-w-[85%] rounded-2xl rounded-tl-sm bg-white px-3 py-2 text-[11.5px] text-[#1F2937] shadow-[0_1px_2px_rgba(0,0,0,0.08)]">
                 Welcome! Tap below to open this chat in WhatsApp.
               </div>
-              <div className="self-end max-w-[88%] rounded-2xl rounded-tr-sm bg-[#DCFCE7] px-3 py-2 text-[11.5px] leading-relaxed text-[#14532D] shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+              <div className="self-end max-w-[88%] rounded-2xl rounded-tr-sm bg-[#D9FDD3] px-3 py-2 text-[11.5px] leading-relaxed text-[#111B21] shadow-[0_1px_2px_rgba(0,0,0,0.08)]">
                 {content.whatsappMessage || 'Hi! I scanned your QR code.'}
-                <div className="mt-1 text-right text-[9px] text-[#15803D]/75 font-mono">
-                  9:41 AM
+                <div className="mt-1 flex items-center justify-end gap-1 text-[9px] text-[#54656F] font-mono">
+                  <span>9:41 AM</span>
+                  <svg
+                    viewBox="0 0 16 11"
+                    width="13"
+                    height="9"
+                    fill="none"
+                    aria-hidden="true"
+                    className="text-[#53BDEB]"
+                  >
+                    <path
+                      d="M1.5 5.8L4.6 8.8L10.5 2.5"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M5.5 5.8L8.6 8.8L14.5 2.5"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
                 </div>
               </div>
             </div>
-            <div className="p-3 bg-white border-t border-[#EFEFEF]">
+            <div className="p-3 bg-white/95 backdrop-blur-xs border-t border-[#E5E0D8]">
               <div className="w-full h-10 pl-4 pr-1 rounded-full bg-[#111111] text-white text-[12px] font-medium flex items-center justify-between">
                 <span>Open in WhatsApp</span>
                 <span className="w-8 h-8 rounded-full bg-[#25D366] text-white flex items-center justify-center shrink-0">

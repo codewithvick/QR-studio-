@@ -34,7 +34,13 @@ export type FrameStyle =
   | 'minimal-border'
   | 'scan-card';
 
-export type DotStyle = 'square' | 'rounded' | 'dots' | 'classy-rounded';
+export type DotStyle =
+  | 'square'
+  | 'rounded'
+  | 'extra-rounded'
+  | 'dots'
+  | 'classy'
+  | 'classy-rounded';
 
 export type EyeStyle = 'square' | 'extra-rounded' | 'dot';
 

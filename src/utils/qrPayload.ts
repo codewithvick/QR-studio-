@@ -52,11 +52,16 @@ export function buildStaticPayload(type: QRTypeId, content: QRContentData): stri
       return ensureHttp(content.websiteUrl, 'https://yourdomain.com');
 
     case 'wifi': {
-      const enc = content.wifiEncryption;
-      const ssid = escapeWifiField(content.wifiSsid || 'Guest-WiFi');
-      const pass = enc === 'nopass' ? '' : escapeWifiField(content.wifiPassword || '');
-      const hidden = content.wifiHidden ? 'true' : 'false';
-      return `WIFI:T:${enc};S:${ssid};P:${pass};H:${hidden};;`;
+      const rawSsid = (content.wifiSsid || '').trim();
+      const rawPass = (content.wifiPassword || '').trim();
+      const enc =
+        content.wifiEncryption === 'nopass' || !rawPass
+          ? 'nopass'
+          : content.wifiEncryption || 'WPA';
+      const ssid = escapeWifiField(rawSsid || 'Guest-WiFi');
+      const passSegment = enc === 'nopass' ? '' : `P:${escapeWifiField(rawPass)};`;
+      const hiddenSegment = content.wifiHidden ? 'H:true;' : '';
+      return `WIFI:T:${enc};S:${ssid};${passSegment}${hiddenSegment};`;
     }
 
     case 'whatsapp': {
