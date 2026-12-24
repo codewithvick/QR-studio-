@@ -8,7 +8,13 @@ import {
 } from 'lucide-react';
 import { PresetLogoId, QRDesignConfig } from '../types/qr';
 import { DEFAULT_DESIGN } from '../data/qrCatalog';
-import { buildQRCodeStylingOptions } from '../utils/qrRenderer';
+import {
+  buildQRCodeStylingOptions,
+  ensureMasterSvgNamespaces,
+  normalizeNestedQrSvg,
+  rasterizeSvgToPngBlob,
+  triggerFileDownload,
+} from '../utils/qrRenderer';
 
 interface PromoStudioPageProps {
   onBackToGenerator: () => void;
@@ -645,10 +651,7 @@ export function PromoStudioPage({
             ? await raw.text()
             : new TextDecoder().decode(raw);
         if (cancelled) return;
-        const normalized = text
-          .replace(/<\?xml[^>]*\?>/g, '')
-          .replace(/<svg\b/, `<svg viewBox="0 0 ${qrRawSize} ${qrRawSize}"`)
-          .trim();
+        const normalized = normalizeNestedQrSvg(text, qrRawSize);
         setNestedQrSvg(normalized);
       } catch {
         // Keep previous QR matrix on transient error
@@ -682,15 +685,12 @@ export function PromoStudioPage({
   const handleDownloadSvg = () => {
     setExporting('svg');
     try {
-      const blob = new Blob([posterSvg], { type: 'image/svg+xml;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `qr-studio-promo-${format.id}-${format.width}x${format.height}.svg`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const safeSvg = ensureMasterSvgNamespaces(posterSvg);
+      const blob = new Blob([safeSvg], { type: 'image/svg+xml;charset=utf-8' });
+      triggerFileDownload(
+        blob,
+        `qr-studio-promo-${format.id}-${format.width}x${format.height}.svg`
+      );
       onNotify?.(`Downloaded ${format.label} poster (SVG)`);
     } finally {
       setExporting(null);
@@ -700,46 +700,15 @@ export function PromoStudioPage({
   const handleDownloadPng = async () => {
     setExporting('png');
     try {
-      const svgBlob = new Blob([posterSvg], { type: 'image/svg+xml;charset=utf-8' });
-      const svgUrl = URL.createObjectURL(svgBlob);
-      await new Promise<void>((resolve, reject) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          canvas.width = format.width;
-          canvas.height = format.height;
-          const ctx = canvas.getContext('2d');
-          if (!ctx) {
-            reject(new Error('Canvas context unavailable'));
-            return;
-          }
-          ctx.imageSmoothingEnabled = true;
-          ctx.imageSmoothingQuality = 'high';
-          ctx.drawImage(img, 0, 0, format.width, format.height);
-          canvas.toBlob(
-            (pngBlob) => {
-              if (!pngBlob) {
-                reject(new Error('PNG export failed'));
-                return;
-              }
-              const pngUrl = URL.createObjectURL(pngBlob);
-              const a = document.createElement('a');
-              a.href = pngUrl;
-              a.download = `qr-studio-promo-${format.id}-${format.width}x${format.height}.png`;
-              document.body.appendChild(a);
-              a.click();
-              document.body.removeChild(a);
-              setTimeout(() => URL.revokeObjectURL(pngUrl), 1000);
-              resolve();
-            },
-            'image/png',
-            1.0
-          );
-        };
-        img.onerror = () => reject(new Error('Could not rasterize promo poster'));
-        img.src = svgUrl;
-      });
-      URL.revokeObjectURL(svgUrl);
+      const pngBlob = await rasterizeSvgToPngBlob(
+        posterSvg,
+        format.width,
+        format.height
+      );
+      triggerFileDownload(
+        pngBlob,
+        `qr-studio-promo-${format.id}-${format.width}x${format.height}.png`
+      );
       onNotify?.(`Downloaded ${format.width}×${format.height} PNG poster`);
     } catch {
       onNotify?.('Could not export PNG — try SVG instead');

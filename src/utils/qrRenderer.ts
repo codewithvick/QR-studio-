@@ -128,22 +128,7 @@ export async function generateCompositeSvg(
     rawSvgText = new TextDecoder().decode(rawBlob);
   }
 
-  // Normalize inner SVG without creating duplicate viewBox/xmlns attributes
-  let nestedSvg = rawSvgText.replace(/<\?xml[^>]*\?>/g, '').trim();
-  const openTagMatch = nestedSvg.match(/^<svg\b[^>]*>/);
-  if (openTagMatch) {
-    let openTag = openTagMatch[0];
-    if (!/\bviewBox\s*=/.test(openTag)) {
-      openTag = openTag.replace(/^<svg\b/, `<svg viewBox="0 0 ${qrSize} ${qrSize}"`);
-    }
-    if (!/\bxmlns:xlink\s*=/.test(openTag) && /\bxlink:href\s*=/.test(nestedSvg)) {
-      openTag = openTag.replace(
-        /^<svg\b/,
-        '<svg xmlns:xlink="http://www.w3.org/1999/xlink"'
-      );
-    }
-    nestedSvg = openTag + nestedSvg.slice(openTagMatch[0].length);
-  }
+  const nestedSvg = normalizeNestedQrSvg(rawSvgText, qrSize);
 
   const rawLabel = (design.frameLabel || 'SCAN ME').trim().slice(0, 26);
   const label = escapeXml(rawLabel.toUpperCase());
@@ -373,7 +358,26 @@ export async function generateCompositeSvg(
   return { svgText, width, height };
 }
 
-function ensureMasterSvgNamespaces(svgText: string): string {
+export function normalizeNestedQrSvg(rawSvgText: string, qrSize: number): string {
+  let nestedSvg = rawSvgText.replace(/<\?xml[^>]*\?>/g, '').trim();
+  const openTagMatch = nestedSvg.match(/^<svg\b[^>]*>/);
+  if (openTagMatch) {
+    let openTag = openTagMatch[0];
+    if (!/\bviewBox\s*=/.test(openTag)) {
+      openTag = openTag.replace(/^<svg\b/, `<svg viewBox="0 0 ${qrSize} ${qrSize}"`);
+    }
+    if (!/\bxmlns:xlink\s*=/.test(openTag) && /\bxlink:href\s*=/.test(nestedSvg)) {
+      openTag = openTag.replace(
+        /^<svg\b/,
+        '<svg xmlns:xlink="http://www.w3.org/1999/xlink"'
+      );
+    }
+    nestedSvg = openTag + nestedSvg.slice(openTagMatch[0].length);
+  }
+  return nestedSvg;
+}
+
+export function ensureMasterSvgNamespaces(svgText: string): string {
   if (!/\bxmlns:xlink\s*=/.test(svgText) && /\bxlink:href\s*=/.test(svgText)) {
     return svgText.replace(
       /^<svg\b/,
@@ -383,7 +387,7 @@ function ensureMasterSvgNamespaces(svgText: string): string {
   return svgText;
 }
 
-function triggerFileDownload(blob: Blob, filename: string): void {
+export function triggerFileDownload(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -413,29 +417,12 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
-export async function downloadQRAsSvg(
-  data: string,
-  design: QRDesignConfig,
-  filenameBase: string
-): Promise<void> {
-  const { svgText } = await generateCompositeSvg(data, design);
+export async function rasterizeSvgToPngBlob(
+  svgText: string,
+  targetWidth: number,
+  targetHeight: number
+): Promise<Blob> {
   const safeSvg = ensureMasterSvgNamespaces(svgText);
-  const blob = new Blob([safeSvg], { type: 'image/svg+xml;charset=utf-8' });
-  const safeName = filenameBase.replace(/[^a-z0-9-_]+/gi, '-').toLowerCase() || 'qr-studio';
-  triggerFileDownload(blob, `${safeName}.svg`);
-}
-
-export async function downloadQRAsPng(
-  data: string,
-  design: QRDesignConfig,
-  filenameBase: string,
-  targetWidth = 2048
-): Promise<void> {
-  const { svgText, width, height } = await generateCompositeSvg(data, design);
-  const safeSvg = ensureMasterSvgNamespaces(svgText);
-  const scale = targetWidth / width;
-  const targetHeight = Math.round(height * scale);
-
   const svgBlob = new Blob([safeSvg], { type: 'image/svg+xml;charset=utf-8' });
   const svgUrl = URL.createObjectURL(svgBlob);
 
@@ -458,7 +445,7 @@ export async function downloadQRAsPng(
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
 
-    const pngBlob = await new Promise<Blob>((resolve, reject) => {
+    return await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob(
         (blob) => {
           if (!blob) {
@@ -471,10 +458,33 @@ export async function downloadQRAsPng(
         1.0
       );
     });
-
-    const safeName = filenameBase.replace(/[^a-z0-9-_]+/gi, '-').toLowerCase() || 'qr-studio';
-    triggerFileDownload(pngBlob, `${safeName}-2048px.png`);
   } finally {
     URL.revokeObjectURL(svgUrl);
   }
+}
+
+export async function downloadQRAsSvg(
+  data: string,
+  design: QRDesignConfig,
+  filenameBase: string
+): Promise<void> {
+  const { svgText } = await generateCompositeSvg(data, design);
+  const safeSvg = ensureMasterSvgNamespaces(svgText);
+  const blob = new Blob([safeSvg], { type: 'image/svg+xml;charset=utf-8' });
+  const safeName = filenameBase.replace(/[^a-z0-9-_]+/gi, '-').toLowerCase() || 'qr-studio';
+  triggerFileDownload(blob, `${safeName}.svg`);
+}
+
+export async function downloadQRAsPng(
+  data: string,
+  design: QRDesignConfig,
+  filenameBase: string,
+  targetWidth = 2048
+): Promise<void> {
+  const { svgText, width, height } = await generateCompositeSvg(data, design);
+  const scale = targetWidth / width;
+  const targetHeight = Math.round(height * scale);
+  const pngBlob = await rasterizeSvgToPngBlob(svgText, targetWidth, targetHeight);
+  const safeName = filenameBase.replace(/[^a-z0-9-_]+/gi, '-').toLowerCase() || 'qr-studio';
+  triggerFileDownload(pngBlob, `${safeName}-2048px.png`);
 }
